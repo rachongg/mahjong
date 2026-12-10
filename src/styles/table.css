@@ -1,0 +1,319 @@
+/* ---------- The table, seen from above ---------- */
+.table-wrap {
+  container-type: inline-size;
+  width: 100%;
+}
+.table {
+  /* --s: small tiles (opponents, discards). --h: the tiles in your hand. */
+  --s: clamp(10px, min(3.05cqw, 3.15dvh), 25px);
+  --sh: calc(var(--s) * 4 / 3);
+  --h: clamp(21px, min(6cqw, 6.6dvh), 50px);
+  position: relative;
+  background: radial-gradient(circle at 50% 45%, transparent 55%, var(--felt-line) 100%), var(--felt);
+  border: 6px solid var(--frame);
+  border-radius: 28px;
+  box-shadow: var(--shadow);
+  padding: 14px;
+  display: grid;
+  gap: 10px 8px;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-areas: "top top top" "left center right" "bottom bottom bottom";
+  align-items: center;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* seats */
+.seat {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.seat.top {
+  grid-area: top;
+  flex-direction: column;
+}
+.seat.left {
+  grid-area: left;
+  flex-direction: column;
+  justify-self: start;
+}
+.seat.right {
+  grid-area: right;
+  flex-direction: column;
+  justify-self: end;
+}
+.seat.bottom {
+  grid-area: bottom;
+  flex-direction: column;
+  gap: 8px;
+}
+.strip {
+  display: flex;
+  gap: 1px;
+  align-items: center;
+}
+.seat.top .strip {
+  flex-direction: row-reverse;
+}
+.seat.left .strip {
+  flex-direction: column;
+}
+.seat.right .strip {
+  flex-direction: column-reverse;
+}
+.meld {
+  display: flex;
+  gap: 1px;
+}
+.seat.top .meld {
+  flex-direction: row-reverse;
+}
+.seat.left .meld {
+  flex-direction: column;
+}
+.seat.right .meld {
+  flex-direction: column-reverse;
+}
+.seat.top .meld,
+.seat.top .melds-gap {
+  margin-left: calc(var(--s) * 0.35);
+}
+.seat.left .meld {
+  margin-top: calc(var(--s) * 0.35);
+}
+.seat.right .meld {
+  margin-bottom: calc(var(--s) * 0.35);
+}
+
+.plate {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  background: var(--surface);
+  border-radius: 999px;
+  padding: 3px 10px 3px 3px;
+  box-shadow: var(--shadow);
+  font-weight: 800;
+  font-size: 13px;
+  line-height: 1.2;
+  transition: box-shadow 0.2s;
+}
+.plate.active {
+  box-shadow:
+    0 0 0 3px var(--accent),
+    var(--shadow);
+}
+.ava {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.ava img {
+  width: 82%;
+  height: 82%;
+  object-fit: contain;
+}
+.wind-tag {
+  font-family: var(--font-cjk);
+  font-weight: 800;
+  background: var(--bg);
+  border-radius: 6px;
+  padding: 0 5px;
+  font-size: 13px;
+}
+.dealer-tag {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-radius: 6px;
+  padding: 0 5px;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.score {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.callout {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 6px);
+  transform: translateX(-50%);
+  background: var(--ink);
+  color: var(--surface);
+  padding: 3px 11px;
+  border-radius: 999px;
+  font-family: var(--font-display);
+  font-size: 13px;
+  z-index: 5;
+  animation: pop 0.3s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.seat.top .callout {
+  bottom: auto;
+  top: calc(100% + 6px);
+}
+
+/* center: four discard pools around the wind dial */
+.center {
+  grid-area: center;
+  display: grid;
+  gap: 6px;
+  justify-content: center;
+  align-content: center;
+  grid-template-columns: auto calc(var(--s) * 6 + 5px) auto;
+  grid-template-rows: auto calc(var(--s) * 6 + 5px) auto;
+  grid-template-areas: ". d2 ." "d3 info d1" ". d0 .";
+}
+.dz {
+  display: flex;
+  gap: 1px;
+}
+.dz0,
+.dz2 {
+  width: calc(var(--s) * 6 + 5px);
+  min-height: calc(var(--sh) * 3 + 2px);
+  align-content: flex-start;
+}
+.dz1,
+.dz3 {
+  height: calc(var(--s) * 6 + 5px);
+  min-width: calc(var(--sh) * 3 + 2px);
+  align-content: flex-start;
+}
+.dz0 {
+  grid-area: d0;
+  flex-flow: row wrap;
+}
+.dz2 {
+  grid-area: d2;
+  flex-flow: row-reverse wrap-reverse;
+}
+.dz1 {
+  grid-area: d1;
+  flex-flow: column-reverse wrap;
+}
+.dz3 {
+  grid-area: d3;
+  flex-flow: column wrap-reverse;
+}
+.info {
+  grid-area: info;
+  position: relative;
+  background: var(--surface);
+  border-radius: calc(var(--s) * 0.6);
+  box-shadow: var(--shadow);
+  display: grid;
+  place-items: center;
+  text-align: center;
+}
+.info .mid {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.05;
+}
+.info .pw {
+  font-family: var(--font-cjk);
+  font-weight: 800;
+  font-size: calc(var(--s) * 1.25);
+}
+.info .lbl {
+  font-size: max(11px, calc(var(--s) * 0.42));
+  font-weight: 800;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.info .wall {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: max(12px, calc(var(--s) * 0.62));
+  font-variant-numeric: tabular-nums;
+  margin-top: 2px;
+}
+.dial {
+  position: absolute;
+  font-family: var(--font-cjk);
+  font-weight: 800;
+  font-size: max(11px, calc(var(--s) * 0.6));
+  width: max(15px, calc(var(--s) * 1.05));
+  height: max(15px, calc(var(--s) * 1.05));
+  display: grid;
+  place-items: center;
+  border-radius: 30%;
+  color: var(--muted);
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+.dial.on {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.dial0 {
+  bottom: 4%;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.dial1 {
+  right: 4%;
+  top: 50%;
+  transform: translateY(-50%) rotate(-90deg);
+}
+.dial2 {
+  top: 4%;
+  left: 50%;
+  transform: translateX(-50%) rotate(180deg);
+}
+.dial3 {
+  left: 4%;
+  top: 50%;
+  transform: translateY(-50%) rotate(90deg);
+}
+
+@keyframes pop {
+  from {
+    transform: translateX(-50%) scale(0.4);
+  }
+  to {
+    transform: translateX(-50%) scale(1);
+  }
+}
+
+/* Narrow tables: plates on the sides stack, names hide. */
+@container (max-width: 640px) {
+  .table {
+    border-width: 4px;
+    border-radius: 20px;
+    padding: 8px;
+    gap: 8px 4px;
+  }
+  .seat.left .plate,
+  .seat.right .plate {
+    flex-direction: column;
+    border-radius: 14px;
+    padding: 4px;
+    gap: 2px;
+  }
+  .seat.left .pn,
+  .seat.right .pn {
+    display: none;
+  }
+  .plate {
+    font-size: 12px;
+  }
+  .ava {
+    width: 22px;
+    height: 22px;
+  }
+  .btn {
+    padding: 6px 10px;
+  }
+}

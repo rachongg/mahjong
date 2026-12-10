@@ -1,0 +1,99 @@
+/* Design tokens: light theme by default, dark via OS preference or [data-theme="dark"].
+   Palette borrowed from Catdoku. The table felt is Catdoku's mint region color. */
+:root {
+  --bg: #f7f1f6;
+  --surface: #ffffff;
+  --ink: #43364f;
+  --muted: #85779a;
+  --grid: rgba(67, 54, 79, 0.1);
+  --accent: #e784a8;
+  --accent-ink: #ffffff;
+  --frame: #9c86a8;
+  --tray: #fffbf7;
+  --shadow: 0 1px 0 rgba(67, 54, 79, 0.04), 0 8px 24px rgba(180, 140, 190, 0.18);
+  --r1: #ffdce3;
+  --r2: #ffe6cf;
+  --r3: #fff6cc;
+  --r4: #ddf4d6;
+  --r5: #cff1ec;
+  --r6: #d6e6ff;
+  --r7: #e7ddff;
+  --r8: #fcdcf2;
+  --r9: #f0eadf;
+  --felt: #ddf4d6;
+  --felt-line: rgba(67, 54, 79, 0.08);
+  --tile-face: #fffbf7;
+  --tile-line: rgba(67, 54, 79, 0.16);
+  --tile-edge: #e784a8;
+  --tile-back: #e784a8;
+  --tile-back-in: #f3afc8;
+  --paw: rgba(255, 255, 255, 0.7);
+  --red: #d9466a;
+  --green: #2f8a5b;
+  --blue: #4a6fc0;
+  --plum: #43364f;
+  --font-display: "M PLUS Rounded 1c", "Nunito", ui-rounded, system-ui, sans-serif;
+  --font-body: "Nunito", ui-rounded, system-ui, -apple-system, sans-serif;
+  --font-cjk:
+    "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #1e1a24;
+    --surface: #2a2531;
+    --ink: #f4ecf6;
+    --muted: #b7a9c4;
+    --grid: rgba(0, 0, 0, 0.18);
+    --accent: #f2a6c2;
+    --accent-ink: #3a1626;
+    --frame: #5e4f6a;
+    --tray: #2f2937;
+    --shadow: 0 1px 0 rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.35);
+    --r1: #7c5662;
+    --r2: #7c6450;
+    --r3: #767052;
+    --r4: #587056;
+    --r5: #4e6f6b;
+    --r6: #556887;
+    --r7: #675c85;
+    --r8: #7a5674;
+    --r9: #6a645b;
+    --felt: #3f5643;
+    --felt-line: rgba(0, 0, 0, 0.14);
+    --tile-face: #f3eaf1;
+    --tile-line: rgba(0, 0, 0, 0.25);
+    --tile-edge: #c9799a;
+    --tile-back: #c9799a;
+    --tile-back-in: #db94b0;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #1e1a24;
+  --surface: #2a2531;
+  --ink: #f4ecf6;
+  --muted: #b7a9c4;
+  --grid: rgba(0, 0, 0, 0.18);
+  --accent: #f2a6c2;
+  --accent-ink: #3a1626;
+  --frame: #5e4f6a;
+  --tray: #2f2937;
+  --shadow: 0 1px 0 rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.35);
+  --r1: #7c5662;
+  --r2: #7c6450;
+  --r3: #767052;
+  --r4: #587056;
+  --r5: #4e6f6b;
+  --r6: #556887;
+  --r7: #675c85;
+  --r8: #7a5674;
+  --r9: #6a645b;
+  --felt: #3f5643;
+  --felt-line: rgba(0, 0, 0, 0.14);
+  --tile-face: #f3eaf1;
+  --tile-line: rgba(0, 0, 0, 0.25);
+  --tile-edge: #c9799a;
+  --tile-back: #c9799a;
+  --tile-back-in: #db94b0;
+  color-scheme: dark;
+}
