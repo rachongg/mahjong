@@ -1,0 +1,1012 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mahjong</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&family=Nunito:wght@500;700;800&display=swap">
+<script>try { const t = localStorage.getItem("mahjong-theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+<style>
+/* Catdoku's palette: lilac page, white surfaces, plum ink, pink accent, purple frame and the
+   pastel region colors (r1–r9). The table felt is Catdoku's mint region color. */
+:root {
+  --bg: #F7F1F6;
+  --surface: #FFFFFF;
+  --ink: #43364F;
+  --muted: #85779A;
+  --grid: rgba(67,54,79,.10);
+  --accent: #E784A8;
+  --accent-ink: #FFFFFF;
+  --frame: #9C86A8;
+  --tray: #FFFBF7;
+  --shadow: 0 1px 0 rgba(67,54,79,.04), 0 8px 24px rgba(180,140,190,.18);
+  --r1: #FFDCE3; --r2: #FFE6CF; --r3: #FFF6CC; --r4: #DDF4D6; --r5: #CFF1EC;
+  --r6: #D6E6FF; --r7: #E7DDFF; --r8: #FCDCF2; --r9: #F0EADF;
+  --felt: #DDF4D6;
+  --felt-line: rgba(67,54,79,.08);
+  --tile-face: #FFFBF7;
+  --tile-line: rgba(67,54,79,.16);
+  --tile-edge: #E784A8;
+  --tile-back: #E784A8;
+  --tile-back-in: #F3AFC8;
+  --paw: rgba(255,255,255,.7);
+  --red: #D9466A; --green: #2F8A5B; --blue: #4A6FC0; --plum: #43364F;
+  --font-display: "M PLUS Rounded 1c", "Nunito", ui-rounded, system-ui, sans-serif;
+  --font-body: "Nunito", ui-rounded, system-ui, -apple-system, sans-serif;
+  --font-cjk: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #1E1A24; --surface: #2A2531; --ink: #F4ECF6; --muted: #B7A9C4; --grid: rgba(0,0,0,.18);
+    --accent: #F2A6C2; --accent-ink: #3A1626; --frame: #5E4F6A; --tray: #2F2937;
+    --shadow: 0 1px 0 rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.35);
+    --r1: #7C5662; --r2: #7C6450; --r3: #767052; --r4: #587056; --r5: #4E6F6B; --r6: #556887;
+    --r7: #675C85; --r8: #7A5674; --r9: #6A645B;
+    --felt: #3F5643; --felt-line: rgba(0,0,0,.14);
+    --tile-face: #F3EAF1; --tile-line: rgba(0,0,0,.25); --tile-edge: #C9799A; --tile-back: #C9799A; --tile-back-in: #DB94B0;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #1E1A24; --surface: #2A2531; --ink: #F4ECF6; --muted: #B7A9C4; --grid: rgba(0,0,0,.18);
+  --accent: #F2A6C2; --accent-ink: #3A1626; --frame: #5E4F6A; --tray: #2F2937;
+  --shadow: 0 1px 0 rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.35);
+  --r1: #7C5662; --r2: #7C6450; --r3: #767052; --r4: #587056; --r5: #4E6F6B; --r6: #556887;
+  --r7: #675C85; --r8: #7A5674; --r9: #6A645B;
+  --felt: #3F5643; --felt-line: rgba(0,0,0,.14);
+  --tile-face: #F3EAF1; --tile-line: rgba(0,0,0,.25); --tile-edge: #C9799A; --tile-back: #C9799A; --tile-back-in: #DB94B0;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+[hidden] { display: none !important; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font-body); font-size: 15px; line-height: 1.45;
+  min-height: 100dvh; display: flex; flex-direction: column; justify-content: center;
+  padding: 12px max(16px, env(safe-area-inset-right, 0px)) 16px max(16px, env(safe-area-inset-left, 0px));
+}
+.wrap { max-width: 980px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
+
+/* Header: same title + stat chips as Catdoku */
+header { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+h1 {
+  font-family: var(--font-display); font-weight: 800; font-size: clamp(28px, 5vw, 40px);
+  line-height: 1; margin: 0; letter-spacing: -0.01em; display: flex; align-items: center; gap: 10px;
+}
+h1 .icon { width: .78em; height: 1.04em; display: block; }
+.stats { display: flex; gap: 8px; }
+.stat {
+  background: var(--surface); border-radius: 12px; padding: 5px 12px; min-width: 72px;
+  box-shadow: var(--shadow); display: flex; flex-direction: column;
+}
+.stat b { font-family: var(--font-display); font-size: 18px; line-height: 1.15; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.stat span { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 800; }
+.icon-btn {
+  border: 0; cursor: pointer; background: var(--surface); color: var(--ink); box-shadow: var(--shadow);
+  border-radius: 12px; width: 48px; display: grid; place-items: center; padding: 0; touch-action: manipulation;
+}
+.icon-btn svg { width: 21px; height: 21px; }
+.icon-btn .sun, :root[data-theme="dark"] .icon-btn .moon { display: none; }
+:root[data-theme="dark"] .icon-btn .sun { display: block; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .icon-btn .moon { display: none; }
+  :root:not([data-theme="light"]) .icon-btn .sun { display: block; }
+}
+
+/* ---------- The table, seen from above ---------- */
+.table-wrap { container-type: inline-size; width: 100%; }
+.table {
+  /* --s: small tiles (opponents, discards). --h: the tiles in your hand. */
+  --s: clamp(10px, min(3.05cqw, 3.15dvh), 25px);
+  --sh: calc(var(--s) * 4 / 3);
+  --h: clamp(21px, min(6cqw, 6.6dvh), 50px);
+  position: relative;
+  background:
+    radial-gradient(circle at 50% 45%, transparent 55%, var(--felt-line) 100%),
+    var(--felt);
+  border: 6px solid var(--frame); border-radius: 28px; box-shadow: var(--shadow);
+  padding: 14px; display: grid; gap: 10px 8px;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-areas: "top top top" "left center right" "bottom bottom bottom";
+  align-items: center;
+  user-select: none; -webkit-user-select: none;
+}
+
+.t { display: block; flex: none; width: var(--s); height: var(--sh); }
+.t.side { width: var(--sh); height: var(--s); }
+.t svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.t.last { border-radius: 4px; box-shadow: 0 0 0 2px var(--accent); animation: drop .3s cubic-bezier(.3,1.5,.5,1); }
+.t.win { border-radius: 6px; box-shadow: 0 0 0 3px var(--accent); }
+
+/* tile art */
+.face { fill: var(--tile-face); stroke: var(--tile-line); stroke-width: 1.2; }
+.edge { fill: var(--tile-edge); }
+.back { fill: var(--tile-back); }
+.back-in { fill: var(--tile-back-in); }
+.paw { fill: var(--paw); }
+.cjk { font-family: var(--font-cjk); font-weight: 800; }
+.lat { font-family: var(--font-display); font-weight: 800; }
+.f-r { fill: var(--red); } .f-g { fill: var(--green); } .f-b { fill: var(--blue); } .f-k { fill: var(--plum); } .f-w { fill: #fff; }
+.s-r { fill: none; stroke: var(--red); } .s-g { fill: none; stroke: var(--green); } .s-b { fill: none; stroke: var(--blue); }
+.node { stroke: rgba(255,255,255,.75); stroke-width: 1.4; }
+
+/* seats */
+.seat { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.seat.top { grid-area: top; flex-direction: column; }
+.seat.left { grid-area: left; flex-direction: column; justify-self: start; }
+.seat.right { grid-area: right; flex-direction: column; justify-self: end; }
+.seat.bottom { grid-area: bottom; flex-direction: column; gap: 8px; }
+.strip { display: flex; gap: 1px; align-items: center; }
+.seat.top .strip { flex-direction: row-reverse; }
+.seat.left .strip { flex-direction: column; }
+.seat.right .strip { flex-direction: column-reverse; }
+.meld { display: flex; gap: 1px; }
+.seat.top .meld { flex-direction: row-reverse; }
+.seat.left .meld { flex-direction: column; }
+.seat.right .meld { flex-direction: column-reverse; }
+.seat.top .meld, .seat.top .melds-gap { margin-left: calc(var(--s) * .35); }
+.seat.left .meld { margin-top: calc(var(--s) * .35); }
+.seat.right .meld { margin-bottom: calc(var(--s) * .35); }
+
+.plate {
+  position: relative; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+  background: var(--surface); border-radius: 999px; padding: 3px 10px 3px 3px; box-shadow: var(--shadow);
+  font-weight: 800; font-size: 13px; line-height: 1.2; transition: box-shadow .2s;
+}
+.plate.active { box-shadow: 0 0 0 3px var(--accent), var(--shadow); }
+.ava { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; flex: none; }
+.ava img { width: 82%; height: 82%; object-fit: contain; }
+.wind-tag { font-family: var(--font-cjk); font-weight: 800; background: var(--bg); border-radius: 6px; padding: 0 5px; font-size: 13px; }
+.dealer-tag { background: var(--accent); color: var(--accent-ink); border-radius: 6px; padding: 0 5px; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; }
+.score { color: var(--muted); font-variant-numeric: tabular-nums; }
+.callout {
+  position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%);
+  background: var(--ink); color: var(--surface); padding: 3px 11px; border-radius: 999px;
+  font-family: var(--font-display); font-size: 13px; z-index: 5; animation: pop .3s cubic-bezier(.3,1.6,.5,1);
+}
+.seat.top .callout { bottom: auto; top: calc(100% + 6px); }
+
+/* center: four discard pools around the wind dial */
+.center {
+  grid-area: center; display: grid; gap: 6px; justify-content: center; align-content: center;
+  grid-template-columns: auto calc(var(--s) * 6 + 5px) auto;
+  grid-template-rows: auto calc(var(--s) * 6 + 5px) auto;
+  grid-template-areas: ". d2 ." "d3 info d1" ". d0 .";
+}
+.dz { display: flex; gap: 1px; }
+.dz0, .dz2 { width: calc(var(--s) * 6 + 5px); min-height: calc(var(--sh) * 3 + 2px); align-content: flex-start; }
+.dz1, .dz3 { height: calc(var(--s) * 6 + 5px); min-width: calc(var(--sh) * 3 + 2px); align-content: flex-start; }
+.dz0 { grid-area: d0; flex-flow: row wrap; }
+.dz2 { grid-area: d2; flex-flow: row-reverse wrap-reverse; }
+.dz1 { grid-area: d1; flex-flow: column-reverse wrap; }
+.dz3 { grid-area: d3; flex-flow: column wrap-reverse; }
+.info {
+  grid-area: info; position: relative; background: var(--surface); border-radius: calc(var(--s) * .6);
+  box-shadow: var(--shadow); display: grid; place-items: center; text-align: center;
+}
+.info .mid { display: flex; flex-direction: column; align-items: center; line-height: 1.05; }
+.info .pw { font-family: var(--font-cjk); font-weight: 800; font-size: calc(var(--s) * 1.25); }
+.info .lbl { font-size: max(11px, calc(var(--s) * .42)); font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.info .wall { font-family: var(--font-display); font-weight: 800; font-size: max(12px, calc(var(--s) * .62)); font-variant-numeric: tabular-nums; margin-top: 2px; }
+.dial {
+  position: absolute; font-family: var(--font-cjk); font-weight: 800; font-size: max(11px, calc(var(--s) * .6));
+  width: max(15px, calc(var(--s) * 1.05)); height: max(15px, calc(var(--s) * 1.05)); display: grid; place-items: center;
+  border-radius: 30%; color: var(--muted); transition: background .2s, color .2s;
+}
+.dial.on { background: var(--accent); color: var(--accent-ink); }
+.dial0 { bottom: 4%; left: 50%; transform: translateX(-50%); }
+.dial1 { right: 4%; top: 50%; transform: translateY(-50%) rotate(-90deg); }
+.dial2 { top: 4%; left: 50%; transform: translateX(-50%) rotate(180deg); }
+.dial3 { left: 4%; top: 50%; transform: translateY(-50%) rotate(90deg); }
+
+/* you */
+.mine { display: flex; align-items: flex-end; justify-content: center; gap: 10px 14px; flex-wrap: wrap; }
+.hand { display: flex; gap: 3px; align-items: flex-end; }
+.htile {
+  width: var(--h); height: calc(var(--h) * 4 / 3); border: 0; padding: 0; margin: 0; background: none; flex: none;
+  cursor: pointer; transition: transform .14s cubic-bezier(.3,1.4,.5,1); border-radius: 8px; color: inherit;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+}
+.htile svg { display: block; width: 100%; height: 100%; }
+.htile:disabled { cursor: default; }
+.hand.live .htile:hover { transform: translateY(-8%); }
+.htile.sel, .hand.live .htile.sel:hover { transform: translateY(-24%); }
+.htile.drawn { margin-left: calc(var(--h) * .3); }
+.htile:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.mymelds { display: flex; gap: 8px; align-items: flex-end; }
+.mymelds .meld .t { width: calc(var(--h) * .7); height: calc(var(--h) * .7 * 4 / 3); }
+.bar { min-height: 46px; display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; text-align: center; }
+.msg { font-weight: 800; color: var(--muted); }
+.msg b { color: var(--ink); }
+.chip { background: var(--r3); color: var(--ink); border-radius: 999px; padding: 2px 10px; font-size: 13px; font-weight: 800; }
+
+.btn {
+  border: 0; font: inherit; font-weight: 800; cursor: pointer; border-radius: 12px; padding: 8px 14px; min-height: 44px;
+  background: var(--surface); color: var(--ink); box-shadow: var(--shadow);
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; touch-action: manipulation;
+}
+.btn.primary { background: var(--accent); color: var(--accent-ink); }
+.btn.win { background: var(--red); color: #fff; }
+.btn .mini { display: flex; gap: 1px; }
+.btn .mini .t { width: 17px; height: 23px; }
+.btn:focus-visible, .icon-btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+/* overlays (same card as Catdoku) */
+.overlay {
+  position: fixed; inset: 0; background: color-mix(in srgb, var(--bg) 70%, transparent);
+  backdrop-filter: blur(4px); display: grid; place-items: center; z-index: 20; padding: 16px;
+}
+.card {
+  background: var(--surface); border-radius: 20px; padding: 24px 22px; box-shadow: var(--shadow);
+  text-align: center; max-width: 460px; width: 100%; display: flex; flex-direction: column; gap: 12px; align-items: center;
+  max-height: calc(100dvh - 32px); overflow-y: auto;
+}
+.card h2 { font-family: var(--font-display); font-size: 30px; margin: 0; line-height: 1.1; text-wrap: balance; }
+.card p { margin: 0; color: var(--muted); font-weight: 700; }
+.card .row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.res-hand { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; align-items: flex-end; }
+.res-hand .t { width: 26px; height: 35px; }
+.fans { list-style: none; margin: 0; padding: 0; width: 100%; display: flex; flex-direction: column; gap: 4px; }
+.fans li { display: flex; justify-content: space-between; background: var(--bg); border-radius: 10px; padding: 6px 12px; font-weight: 700; }
+.fans li b { font-family: var(--font-display); }
+.fans li.total { background: var(--r8); }
+.pay { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; width: 100%; }
+.pay div { background: var(--bg); border-radius: 10px; padding: 6px 4px; font-size: 13px; font-weight: 800; display: flex; flex-direction: column; }
+.pay .up { color: var(--green); } .pay .down { color: var(--red); }
+.help-card { max-width: 500px; text-align: left; align-items: stretch; }
+.help-card h2 { text-align: center; }
+.help-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.help-list li { background: var(--bg); border-radius: 14px; padding: 10px 12px; font-weight: 700; line-height: 1.35; }
+.help-list b { font-family: var(--font-display); }
+.help-list small { display: block; color: var(--muted); font-weight: 700; font-size: 13px; margin-top: 2px; }
+.suitrow { display: flex; gap: 2px; margin-top: 6px; flex-wrap: wrap; }
+.suitrow .t { width: 22px; height: 29px; }
+
+@keyframes pop { from { transform: translateX(-50%) scale(.4); } to { transform: translateX(-50%) scale(1); } }
+@keyframes drop { from { transform: scale(1.5); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+/* Narrow tables: plates on the sides stack, names hide. */
+@container (max-width: 640px) {
+  .table { border-width: 4px; border-radius: 20px; padding: 8px; gap: 8px 4px; }
+  .seat.left .plate, .seat.right .plate { flex-direction: column; border-radius: 14px; padding: 4px; gap: 2px; }
+  .seat.left .pn, .seat.right .pn { display: none; }
+  .plate { font-size: 12px; }
+  .ava { width: 22px; height: 22px; }
+  .btn { padding: 6px 10px; }
+}
+@media (max-width: 560px) {
+  .stat { min-width: 0; padding: 4px 9px; }
+  .stat b { font-size: 15px; }
+  .stat span { font-size: 11px; letter-spacing: .04em; }
+  .icon-btn { width: 42px; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1><span class="icon" id="logoTile" aria-hidden="true"></span>Mahjong</h1>
+    <div class="stats">
+      <div class="stat"><b id="roundStat">East 1</b><span>Round</span></div>
+      <div class="stat"><b id="scoreStat">1,000</b><span>Your points</span></div>
+      <button type="button" class="icon-btn" id="helpBtn" aria-label="How to play"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 9a3 3 0 1 1 4.2 2.8c-.8.4-1.2 1-1.2 1.9V14"/><path d="M12 18h.01"/></svg></button>
+      <button type="button" class="icon-btn" id="themeBtn" aria-label="Switch light or dark mode"><svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg><svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+    </div>
+  </header>
+
+  <div class="table-wrap">
+    <div class="table" id="table">
+      <section class="seat top" id="seat2" aria-label="Tofu, across from you"></section>
+      <section class="seat left" id="seat3" aria-label="Biscuit, on your left"></section>
+      <div class="center" id="center"></div>
+      <section class="seat right" id="seat1" aria-label="Mochi, on your right"></section>
+      <section class="seat bottom" id="seat0" aria-label="Your hand"></section>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="result" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="resTitle">
+    <h2 id="resTitle"></h2>
+    <p id="resSub"></p>
+    <div class="res-hand" id="resHand"></div>
+    <ul class="fans" id="resFans"></ul>
+    <div class="pay" id="resPay"></div>
+    <div class="row">
+      <button type="button" class="btn" id="viewBtn">See the table</button>
+      <button type="button" class="btn primary" id="nextBtn">Next hand</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="help" hidden>
+  <div class="card help-card" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+    <h2 id="helpTitle">How to play</h2>
+    <ul class="help-list">
+      <li><b>Make 4 sets and a pair</b><small>A set is a Pung (three of a kind) or a Chow (three in a row in one suit). A Kong is four of a kind and counts as one set.</small></li>
+      <li><b>The tiles</b>
+        <small>Three suits numbered 1 to 9, plus honors. Four copies of each, 136 tiles.</small>
+        <div class="suitrow" id="helpChars"></div><small>Characters</small>
+        <div class="suitrow" id="helpCoins"></div><small>Coins</small>
+        <div class="suitrow" id="helpBamboo"></div><small>Bamboo</small>
+        <div class="suitrow" id="helpHonors"></div><small>Honors: the winds East, South, West, North and the red, green and white dragons</small>
+      </li>
+      <li><b>Draw one, discard one</b><small>Play passes counterclockwise: you, then Mochi on your right, Tofu across, Biscuit on your left. Tap a tile to lift it, tap it again to discard.</small></li>
+      <li><b>Claim a discard</b><small>Pung or Kong any discard. Chow only the discard of the player on your left. Win on anyone's discard. Win beats Pung and Kong, which beat Chow. Claimed sets are shown face up.</small></li>
+      <li><b>Win</b><small>Draw your winning tile yourself and everyone pays you, or win on a discard and that player pays double. Seven pairs and Thirteen orphans (one of every 1, 9 and honor, plus a pair) also win.</small></li>
+      <li><b>Points (fan)</b><small>Self-drawn 1 · Concealed hand 1 · All chows 1 · Dragon, seat-wind or round-wind pung 1 each · All pungs 3 · Half flush (one suit + honors) 3 · Small three dragons 3 · Seven pairs 4 · Full flush 7 · Big three dragons 8 · All honors 10 · Thirteen orphans 13. A hand is worth 4 × 2<sup>fan</sup> points.</small></li>
+    </ul>
+    <div class="row">
+      <button type="button" class="btn" id="newGameBtn">New game</button>
+      <button type="button" class="btn primary" id="helpClose">Play</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ================= Tiles =================
+   Tile types 0–33: 0–8 characters, 9–17 coins, 18–26 bamboo, 27–30 winds (E S W N),
+   31–33 dragons (red, green, white). */
+const SUIT_EN = ["Character", "Coin", "Bamboo"];
+const WINDS = "東南西北", WIND_EN = ["East", "South", "West", "North"];
+const NUMS = "一二三四五六七八九";
+const isHonor = t => t >= 27;
+const suitOf = t => (t < 27 ? Math.floor(t / 9) : 3);
+const isTermOrHonor = t => t >= 27 || t % 9 === 0 || t % 9 === 8;
+function tileName(t) {
+  if (t < 27) return `${t % 9 + 1} ${SUIT_EN[Math.floor(t / 9)]}`;
+  if (t < 31) return `${WIND_EN[t - 27]} Wind`;
+  return `${["Red", "Green", "White"][t - 31]} Dragon`;
+}
+
+/* ---- Tile art (inline SVG, 60×80 face) ---- */
+function pip(x, y, r, c) {
+  return `<circle cx="${x}" cy="${y}" r="${r}" class="s-${c}" stroke-width="${(r * .34).toFixed(1)}"/><circle cx="${x}" cy="${y}" r="${(r * .4).toFixed(1)}" class="f-${c}"/>`;
+}
+const DOTS = {
+  2: [[30, 22, 9, "g"], [30, 54, 9, "b"]],
+  3: [[16, 17, 8, "b"], [30, 38, 8, "r"], [44, 59, 8, "g"]],
+  4: [[18, 22, 9, "b"], [42, 22, 9, "g"], [18, 54, 9, "g"], [42, 54, 9, "b"]],
+  5: [[17, 18, 8, "b"], [43, 18, 8, "g"], [30, 38, 8, "r"], [17, 58, 8, "g"], [43, 58, 8, "b"]],
+  6: [[19, 15, 7.5, "g"], [41, 15, 7.5, "g"], [19, 38, 7.5, "r"], [41, 38, 7.5, "r"], [19, 59, 7.5, "r"], [41, 59, 7.5, "r"]],
+  7: [[14, 12, 6.5, "g"], [30, 18, 6.5, "g"], [46, 24, 6.5, "g"], [19, 44, 6.5, "r"], [41, 44, 6.5, "r"], [19, 61, 6.5, "r"], [41, 61, 6.5, "r"]],
+  8: [[19, 11, 6.5, "b"], [41, 11, 6.5, "b"], [19, 27, 6.5, "b"], [41, 27, 6.5, "b"], [19, 43, 6.5, "b"], [41, 43, 6.5, "b"], [19, 59, 6.5, "b"], [41, 59, 6.5, "b"]],
+  9: [[14, 15, 6.5, "b"], [30, 15, 6.5, "b"], [46, 15, 6.5, "b"], [14, 37, 6.5, "r"], [30, 37, 6.5, "r"], [46, 37, 6.5, "r"], [14, 59, 6.5, "g"], [30, 59, 6.5, "g"], [46, 59, 6.5, "g"]],
+};
+function stick(x, y, h, c, w = 6) {
+  return `<rect x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="${w / 2}" class="f-${c}"/><line x1="${x - w / 2}" x2="${x + w / 2}" y1="${y}" y2="${y}" class="node"/>`;
+}
+const BAMBOO = {
+  2: [[30, 22, 24, "g"], [30, 54, 24, "b"]],
+  3: [[30, 21, 22, "b"], [19, 53, 22, "g"], [41, 53, 22, "g"]],
+  4: [[19, 22, 24, "g"], [41, 22, 24, "b"], [19, 54, 24, "b"], [41, 54, 24, "g"]],
+  5: [[17, 20, 22, "g"], [43, 20, 22, "b"], [30, 37, 22, "r"], [17, 56, 22, "b"], [43, 56, 22, "g"]],
+  6: [[16, 22, 24, "g"], [30, 22, 24, "g"], [44, 22, 24, "g"], [16, 54, 24, "b"], [30, 54, 24, "b"], [44, 54, 24, "b"]],
+  7: [[30, 13, 17, "r"], [16, 37, 18, "g"], [30, 37, 18, "g"], [44, 37, 18, "g"], [16, 61, 18, "b"], [30, 61, 18, "b"], [44, 61, 18, "b"]],
+  8: [[12, 22, 24, "g", 5.5], [24, 22, 24, "b", 5.5], [36, 22, 24, "b", 5.5], [48, 22, 24, "g", 5.5], [12, 54, 24, "g", 5.5], [24, 54, 24, "b", 5.5], [36, 54, 24, "b", 5.5], [48, 54, 24, "g", 5.5]],
+  9: [[16, 14, 17, "g"], [30, 14, 17, "r"], [44, 14, 17, "b"], [16, 37.5, 17, "g"], [30, 37.5, 17, "r"], [44, 37.5, 17, "b"], [16, 61, 17, "g"], [30, 61, 17, "r"], [44, 61, 17, "b"]],
+};
+const txt = (x, y, s, cls, ch) => `<text x="${x}" y="${y}" font-size="${s}" text-anchor="middle" dominant-baseline="central" class="${cls}">${ch}</text>`;
+function faceArt(t) {
+  if (t < 9) return txt(30, 23, 25, "cjk f-k", NUMS[t]) + txt(30, 52, 27, "cjk f-r", "萬") + `<text x="6" y="11" font-size="10" class="lat f-k" opacity=".55">${t + 1}</text>`;
+  if (t < 18) {
+    const n = t - 8;
+    if (n === 1) return pip(30, 37, 19, "b") + `<circle cx="30" cy="37" r="4" class="f-r"/>`;
+    return DOTS[n].map(([x, y, r, c]) => pip(x, y, r, c)).join("");
+  }
+  if (t < 27) {
+    const n = t - 17;
+    if (n === 1) return (
+      // 1 Bamboo is traditionally a bird; here it's a little cat sitting on a stalk.
+      `<rect x="26.5" y="50" width="7" height="20" rx="3.5" class="f-g"/><line x1="26.5" x2="33.5" y1="60" y2="60" class="node"/>` +
+      `<path d="M15.5 33 L18 13 L29 24 Z M44.5 33 L42 13 L31 24 Z" class="f-g"/>` +
+      `<circle cx="30" cy="35" r="15.5" class="f-g"/>` +
+      `<circle cx="24" cy="33" r="2.4" class="f-w"/><circle cx="36" cy="33" r="2.4" class="f-w"/>` +
+      `<path d="M27.6 39 h4.8 l-2.4 2.8z" class="f-r"/>` +
+      `<text x="6" y="11" font-size="10" class="lat f-k" opacity=".55">1</text>`
+    );
+    return BAMBOO[n].map(([x, y, h, c, w]) => stick(x, y, h, c, w)).join("");
+  }
+  if (t < 31) return txt(30, 40, 36, "cjk f-k", WINDS[t - 27]) + `<text x="54" y="11" font-size="10" text-anchor="end" class="lat f-k" opacity=".55">${"ESWN"[t - 27]}</text>`;
+  if (t === 31) return txt(30, 38, 40, "cjk f-r", "中");
+  if (t === 32) return txt(30, 38, 36, "cjk f-g", "發");
+  return `<rect x="12" y="11" width="36" height="52" rx="6" class="s-b" stroke-width="4"/><rect x="18" y="17" width="24" height="40" rx="3" class="s-b" stroke-width="1.6"/>`;
+}
+const BACK_ART =
+  `<rect x="1" y="1" width="58" height="78" rx="8" class="back"/>` +
+  `<rect x="7" y="7" width="46" height="62" rx="6" class="back-in"/>` +
+  `<g class="paw"><ellipse cx="30" cy="44" rx="9" ry="7.5"/><circle cx="19.5" cy="33" r="3.6"/><circle cx="26" cy="27.5" r="3.6"/><circle cx="34" cy="27.5" r="3.6"/><circle cx="40.5" cy="33" r="3.6"/></g>`;
+const ROT = {
+  0: ["0 0 60 80", ""],
+  90: ["0 0 80 60", "translate(80 0) rotate(90)"],
+  180: ["0 0 60 80", "rotate(180 30 40)"],
+  270: ["0 0 80 60", "translate(0 60) rotate(-90)"],
+};
+const svgCache = new Map();
+function tileSVG(t, rot = 0) {
+  const key = t + ":" + rot;
+  if (svgCache.has(key)) return svgCache.get(key);
+  const inner = t < 0 ? BACK_ART :
+    `<rect x="1" y="4" width="58" height="75" rx="8" class="edge"/><rect x="1" y="1" width="58" height="73" rx="8" class="face"/>` + faceArt(t);
+  const [vb, tr] = ROT[rot];
+  const s = `<svg viewBox="${vb}" aria-hidden="true"><g transform="${tr}">${inner}</g></svg>`;
+  svgCache.set(key, s);
+  return s;
+}
+function tileEl(t, rot = 0, extra = "") {
+  const side = rot === 90 || rot === 270 ? " side" : "";
+  const title = t < 0 ? "" : ` title="${tileName(t)}"`;
+  return `<span class="t${side}${extra ? " " + extra : ""}"${title}>${tileSVG(t, rot)}</span>`;
+}
+
+/* ================= Hand analysis ================= */
+function counts(tiles) { const c = new Array(34).fill(0); for (const t of tiles) c[t]++; return c; }
+
+/* Shanten: how many tiles away from ready. -1 = a complete hand. Each suit is solved on its own
+   (memoized), then the four groups are combined. */
+const groupMemo = new Map();
+function groupOpts(a, seq) {
+  const key = (seq ? "s" : "h") + a.join("");
+  let r = groupMemo.get(key);
+  if (r) return r;
+  const set = new Set(), n = a.length, b = a.slice();
+  const rec = (i, m, t, p) => {
+    while (i < n && !b[i]) i++;
+    if (i === n) { set.add(m * 100 + t * 10 + p); return; }
+    if (b[i] >= 3) { b[i] -= 3; rec(i, m + 1, t, p); b[i] += 3; }
+    if (seq && i + 2 < n && b[i + 1] && b[i + 2]) { b[i]--; b[i + 1]--; b[i + 2]--; rec(i, m + 1, t, p); b[i]++; b[i + 1]++; b[i + 2]++; }
+    if (b[i] >= 2) { b[i] -= 2; if (!p) rec(i, m, t, 1); rec(i, m, t + 1, p); b[i] += 2; }
+    if (seq && i + 1 < n && b[i + 1]) { b[i]--; b[i + 1]--; rec(i, m, t + 1, p); b[i]++; b[i + 1]++; }
+    if (seq && i + 2 < n && b[i + 2]) { b[i]--; b[i + 2]--; rec(i, m, t + 1, p); b[i]++; b[i + 2]++; }
+    b[i]--; rec(i, m, t, p); b[i]++;
+  };
+  rec(0, 0, 0, 0);
+  const L = [...set].map(v => [Math.floor(v / 100), Math.floor(v / 10) % 10, v % 10]);
+  r = L.filter(x => !L.some(y => y !== x && y[0] >= x[0] && y[1] >= x[1] && y[2] >= x[2]));
+  groupMemo.set(key, r);
+  return r;
+}
+function shantenRegular(c, melds) {
+  const g = [groupOpts(c.slice(0, 9), true), groupOpts(c.slice(9, 18), true), groupOpts(c.slice(18, 27), true), groupOpts(c.slice(27), false)];
+  let best = 8;
+  for (const a of g[0]) for (const b of g[1]) {
+    if (a[2] + b[2] > 1) continue;
+    for (const d of g[2]) {
+      if (a[2] + b[2] + d[2] > 1) continue;
+      for (const e of g[3]) {
+        const p = a[2] + b[2] + d[2] + e[2];
+        if (p > 1) continue;
+        const m = melds + a[0] + b[0] + d[0] + e[0];
+        const t = a[1] + b[1] + d[1] + e[1];
+        const s = 8 - 2 * m - Math.min(t, Math.max(0, 4 - m)) - p;
+        if (s < best) best = s;
+      }
+    }
+  }
+  return best;
+}
+function shanten7(c) {
+  let pairs = 0, kinds = 0;
+  for (const x of c) { if (x >= 2) pairs++; if (x) kinds++; }
+  return 6 - pairs + Math.max(0, 7 - kinds);
+}
+const ORPHANS = [0, 8, 9, 17, 18, 26, 27, 28, 29, 30, 31, 32, 33];
+function shanten13(c) {
+  let kinds = 0, pair = 0;
+  for (const t of ORPHANS) { if (c[t]) kinds++; if (c[t] >= 2) pair = 1; }
+  return 13 - kinds - pair;
+}
+function shanten(c, melds) {
+  let s = shantenRegular(c, melds);
+  if (!melds) s = Math.min(s, shanten7(c), shanten13(c));
+  return s;
+}
+
+/* Every way to split a complete hand into sets + a pair (for scoring). */
+function decompositions(c0) {
+  const out = [], c = c0.slice();
+  for (let p = 0; p < 34; p++) {
+    if (c[p] < 2) continue;
+    c[p] -= 2;
+    const sets = [];
+    const rec = i => {
+      while (i < 34 && !c[i]) i++;
+      if (i === 34) { out.push({ pair: p, sets: sets.slice() }); return; }
+      if (c[i] >= 3) { c[i] -= 3; sets.push({ type: "pung", t: i }); rec(i); sets.pop(); c[i] += 3; }
+      if (i < 27 && i % 9 <= 6 && c[i + 1] && c[i + 2]) {
+        c[i]--; c[i + 1]--; c[i + 2]--; sets.push({ type: "chow", t: i }); rec(i); sets.pop(); c[i]++; c[i + 1]++; c[i + 2]++;
+      }
+    };
+    rec(0);
+    c[p] += 2;
+  }
+  return out;
+}
+
+/* ================= Game state ================= */
+const NAMES = ["You", "Mochi", "Tofu", "Biscuit"];
+const AVA = ["var(--r7)", "var(--r6)", "var(--r2)", "var(--r1)"];
+const ROTS = [0, 270, 180, 90]; // how each seat's tiles face: you, right, across, left
+const START_POINTS = 1000;
+const BOT_DELAY = 650;
+
+const G = {
+  gen: 0, seats: [], wall: [], dealer: 0, dealerIdx: 0, prevailing: 0,
+  turn: 0, phase: "idle", drawn: null, last: null, sel: -1, pending: null,
+  afterKong: false, reveal: false, result: null, callout: null,
+};
+const seatWind = i => (i - G.dealer + 4) % 4;
+function later(fn, ms) { const g = G.gen; setTimeout(() => { if (g === G.gen) fn(); }, ms); }
+
+function newGame() {
+  G.seats = NAMES.map((name, i) => ({ name, bot: i !== 0, hand: [], melds: [], discards: [], score: START_POINTS }));
+  G.dealerIdx = 0; G.dealer = 0; G.prevailing = 0;
+  startHand();
+}
+function startHand() {
+  G.gen++;
+  const wall = [];
+  for (let t = 0; t < 34; t++) for (let k = 0; k < 4; k++) wall.push(t);
+  for (let i = wall.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [wall[i], wall[j]] = [wall[j], wall[i]]; }
+  G.wall = wall;
+  for (const s of G.seats) { s.hand = []; s.melds = []; s.discards = []; }
+  for (let r = 0; r < 13; r++) for (let k = 0; k < 4; k++) G.seats[(G.dealer + k) % 4].hand.push(G.wall.shift());
+  G.last = null; G.result = null; G.reveal = false; G.sel = -1; G.callout = null; G.pending = null;
+  $("result").hidden = true;
+  drawTile(G.dealer, false);
+}
+function nextHand() {
+  const r = G.result;
+  const keep = r && (r.type === "draw" || r.winner === G.dealer);
+  if (!keep) {
+    G.dealerIdx++;
+    if (G.dealerIdx === 4) { G.dealerIdx = 0; G.prevailing = (G.prevailing + 1) % 4; }
+    G.dealer = G.dealerIdx;
+  }
+  startHand();
+}
+
+function drawTile(p, fromBack) {
+  if (!G.wall.length) return exhaustiveDraw();
+  const t = fromBack ? G.wall.pop() : G.wall.shift();
+  G.seats[p].hand.push(t);
+  G.drawn = { seat: p, tile: t };
+  G.turn = p; G.phase = "discard"; G.afterKong = !!fromBack; G.sel = -1;
+  render();
+  if (G.seats[p].bot) later(() => botTurn(p), BOT_DELAY);
+}
+
+function canTsumo(p) {
+  if (!G.drawn || G.drawn.seat !== p) return false;
+  const s = G.seats[p];
+  return shanten(counts(s.hand), s.melds.length) === -1;
+}
+function kongOptions(p) {
+  if (!G.wall.length) return [];
+  const s = G.seats[p], c = counts(s.hand), out = [];
+  for (let t = 0; t < 34; t++) if (c[t] === 4) out.push({ kind: "concealed", t });
+  for (const m of s.melds) if (m.type === "pung" && c[m.tiles[0]]) out.push({ kind: "added", t: m.tiles[0] });
+  return out;
+}
+function doKong(p, k) {
+  const s = G.seats[p];
+  if (k.kind === "concealed") {
+    for (let i = 0; i < 4; i++) s.hand.splice(s.hand.indexOf(k.t), 1);
+    s.melds.push({ type: "kong", tiles: [k.t, k.t, k.t, k.t], concealed: true });
+  } else {
+    s.hand.splice(s.hand.indexOf(k.t), 1);
+    const m = s.melds.find(m => m.type === "pung" && m.tiles[0] === k.t);
+    m.type = "kong"; m.tiles.push(k.t);
+  }
+  shout(p, "Kong!");
+  drawTile(p, true);
+}
+
+function discard(p, t) {
+  const s = G.seats[p];
+  s.hand.splice(s.hand.indexOf(t), 1);
+  s.discards.push(t);
+  G.last = { seat: p, tile: t };
+  G.drawn = null; G.sel = -1; G.afterKong = false;
+  const opts = [null, null, null, null];
+  for (let k = 1; k < 4; k++) { const q = (p + k) % 4; opts[q] = claimOptions(q, t, p); }
+  G.pending = opts;
+  if (p !== 0 && hasOptions(opts[0])) { G.phase = "claim"; render(); return; }
+  G.phase = "wait";
+  render();
+  later(() => resolveClaims(null), p === 0 ? 450 : 380);
+}
+function claimOptions(q, t, from) {
+  const s = G.seats[q], c = counts(s.hand);
+  const o = { ron: false, kong: false, pung: false, chows: [] };
+  c[t]++;
+  o.ron = shanten(c, s.melds.length) === -1;
+  c[t]--;
+  if (G.wall.length) {
+    o.pung = c[t] >= 2;
+    o.kong = c[t] >= 3;
+    if (q === (from + 1) % 4 && t < 27) {
+      const n = t % 9;
+      if (n >= 2 && c[t - 2] && c[t - 1]) o.chows.push([t - 2, t - 1]);
+      if (n >= 1 && n <= 7 && c[t - 1] && c[t + 1]) o.chows.push([t - 1, t + 1]);
+      if (n <= 6 && c[t + 1] && c[t + 2]) o.chows.push([t + 1, t + 2]);
+    }
+  }
+  return o;
+}
+const hasOptions = o => o && (o.ron || o.pung || o.kong || o.chows.length);
+
+function resolveClaims(humanChoice) {
+  if (!G.last) return;
+  const { seat: p, tile: t } = G.last;
+  const order = [1, 2, 3].map(k => (p + k) % 4);
+  const choice = {};
+  for (const q of order) choice[q] = q === 0 ? humanChoice : (hasOptions(G.pending[q]) ? botClaim(q, G.pending[q], t) : null);
+  const ron = order.find(q => choice[q] && choice[q].type === "ron");
+  if (ron !== undefined) {
+    G.seats[p].discards.pop();
+    G.seats[ron].hand.push(t);
+    return win(ron, p, t);
+  }
+  const pk = order.find(q => choice[q] && (choice[q].type === "pung" || choice[q].type === "kong"));
+  if (pk !== undefined) return applyClaim(pk, choice[pk], p, t);
+  const nq = order[0];
+  if (choice[nq] && choice[nq].type === "chow") return applyClaim(nq, choice[nq], p, t);
+  G.pending = null;
+  drawTile(nq, false);
+}
+function applyClaim(q, ch, from, t) {
+  const s = G.seats[q];
+  G.seats[from].discards.pop();
+  const need = ch.type === "kong" ? [t, t, t] : ch.type === "pung" ? [t, t] : ch.tiles;
+  for (const x of need) s.hand.splice(s.hand.indexOf(x), 1);
+  s.melds.push({ type: ch.type, tiles: [...need, t].sort((a, b) => a - b), concealed: false, from, claimed: t });
+  shout(q, { pung: "Pung!", kong: "Kong!", chow: "Chow!" }[ch.type]);
+  G.last = null; G.pending = null;
+  if (ch.type === "kong") return drawTile(q, true);
+  G.turn = q; G.phase = "discard"; G.drawn = null; G.sel = -1;
+  render();
+  if (s.bot) later(() => botTurn(q), BOT_DELAY);
+}
+function shout(seat, text) {
+  const at = Date.now();
+  G.callout = { seat, text, at };
+  later(() => { if (G.callout && G.callout.at === at) { G.callout = null; render(); } }, 1600);
+}
+
+/* ================= Bots ================= */
+function unseenFor(p) {
+  const u = new Array(34).fill(4);
+  for (const t of G.seats[p].hand) u[t]--;
+  for (const s of G.seats) {
+    for (const t of s.discards) u[t]--;
+    for (const m of s.melds) for (const t of m.tiles) u[t]--;
+  }
+  return u.map(x => Math.max(0, x));
+}
+function botChooseDiscard(p) {
+  const s = G.seats[p], c = counts(s.hand), m = s.melds.length, unseen = unseenFor(p);
+  const swind = 27 + seatWind(p), pwind = 27 + G.prevailing;
+  let best = null;
+  for (let t = 0; t < 34; t++) {
+    if (!c[t]) continue;
+    c[t]--;
+    const sh = shanten(c, m);
+    if (best && sh > best.sh) { c[t]++; continue; }
+    let uke = 0;
+    for (let u = 0; u < 34; u++) {
+      if (!unseen[u]) continue;
+      c[u]++;
+      if (shanten(c, m) < sh) uke += unseen[u];
+      c[u]--;
+    }
+    c[t]++;
+    // Tie-breaks: throw lonely honors and terminals first, keep valuable honors, prefer tiles already out.
+    let pref = 0;
+    if (isHonor(t) && c[t] === 1) pref += (t >= 31 || t === swind || t === pwind) ? 2 : 4;
+    else if (isTermOrHonor(t)) pref += 2;
+    pref += Math.min(3, 4 - unseen[t] - c[t]) * .5;
+    const key = sh * 10000 - uke * 10 - pref;
+    if (!best || key < best.key) best = { t, sh, key };
+  }
+  return best.t;
+}
+function bestAfterDiscard(c, m) {
+  let best = 9;
+  for (let t = 0; t < 34; t++) if (c[t]) { c[t]--; best = Math.min(best, shanten(c, m)); c[t]++; }
+  return best;
+}
+function botClaim(q, o, t) {
+  if (o.ron) return { type: "ron" };
+  const s = G.seats[q], c = counts(s.hand), m = s.melds.length;
+  const cur = shanten(c, m);
+  const valuable = t >= 31 || t === 27 + seatWind(q) || t === 27 + G.prevailing;
+  if (o.kong && valuable) return { type: "kong" };
+  if (o.pung) {
+    c[t] -= 2;
+    const after = bestAfterDiscard(c, m + 1);
+    c[t] += 2;
+    if (after < cur || (valuable && after <= cur)) return { type: "pung" };
+  }
+  if (cur <= 3) {
+    for (const pair of o.chows) {
+      c[pair[0]]--; c[pair[1]]--;
+      const after = bestAfterDiscard(c, m + 1);
+      c[pair[0]]++; c[pair[1]]++;
+      if (after < cur) return { type: "chow", tiles: pair };
+    }
+  }
+  return null;
+}
+function botTurn(p) {
+  if (G.phase !== "discard" || G.turn !== p) return;
+  if (canTsumo(p)) return win(p, null, G.drawn.tile);
+  const ks = kongOptions(p);
+  if (ks.length) return doKong(p, ks[0]);
+  discard(p, botChooseDiscard(p));
+}
+
+/* ================= Winning & scoring ================= */
+function evaluateWin(p, selfDrawn) {
+  const s = G.seats[p], c = counts(s.hand), melds = s.melds;
+  const all = s.hand.concat(...melds.map(m => m.tiles));
+  if (!melds.length && shanten13(c) === -1) return { fans: [["Thirteen orphans", 13]], total: 13 };
+  const swind = 27 + seatWind(p), pwind = 27 + G.prevailing;
+  const common = [];
+  if (selfDrawn) common.push(["Self-drawn", 1]);
+  if (melds.every(m => m.concealed)) common.push(["Concealed hand", 1]);
+  if (selfDrawn && G.afterKong) common.push(["Win on a kong tile", 1]);
+  if (!G.wall.length) common.push(["Last tile of the wall", 1]);
+  const suits = new Set(all.map(suitOf));
+  const honors = suits.delete(3);
+  if (!suits.size) common.push(["All honors", 10]);
+  else if (suits.size === 1) common.push(honors ? ["Half flush", 3] : ["Full flush", 7]);
+  const options = [];
+  if (!melds.length && shanten7(c) === -1) options.push([...common, ["Seven pairs", 4]]);
+  for (const d of decompositions(c)) {
+    const sets = d.sets.concat(melds.map(m => ({ type: m.type === "chow" ? "chow" : "pung", t: m.tiles[0] })));
+    const f = [...common];
+    const pungs = sets.filter(x => x.type === "pung");
+    if (pungs.length === 4) f.push(["All pungs", 3]);
+    if (!pungs.length && !(d.pair >= 31 || d.pair === swind || d.pair === pwind)) f.push(["All chows", 1]);
+    const dragons = pungs.filter(x => x.t >= 31);
+    if (dragons.length === 3) f.push(["Big three dragons", 8]);
+    else {
+      if (dragons.length === 2 && d.pair >= 31) f.push(["Small three dragons", 3]);
+      for (const x of dragons) f.push([`${tileName(x.t)} pung`, 1]);
+    }
+    if (pungs.some(x => x.t === swind)) f.push([`Seat wind (${WIND_EN[swind - 27]})`, 1]);
+    if (pungs.some(x => x.t === pwind)) f.push([`Round wind (${WIND_EN[pwind - 27]})`, 1]);
+    options.push(f);
+  }
+  let best = options[0] || common;
+  const sum = f => f.reduce((a, x) => a + x[1], 0);
+  for (const f of options) if (sum(f) > sum(best)) best = f;
+  if (!best.length) best = [["Chicken hand (no bonuses)", 0]];
+  return { fans: best, total: Math.min(13, sum(best)) };
+}
+function win(q, from, tile) {
+  const selfDrawn = from == null;
+  const ev = evaluateWin(q, selfDrawn);
+  const V = 4 * 2 ** Math.min(ev.total, 7);
+  const deltas = [0, 0, 0, 0];
+  if (selfDrawn) { for (let i = 0; i < 4; i++) if (i !== q) { deltas[i] -= V; deltas[q] += V; } }
+  else { deltas[from] -= 2 * V; deltas[q] += 2 * V; }
+  G.seats.forEach((s, i) => s.score += deltas[i]);
+  G.phase = "over"; G.reveal = true; G.pending = null; G.last = null; G.turn = q;
+  G.result = { type: "win", winner: q, from, tile, ev, V, deltas };
+  shout(q, selfDrawn ? "Self-drawn!" : "Win!");
+  render();
+  later(showResult, 900);
+}
+function exhaustiveDraw() {
+  G.phase = "over"; G.reveal = true; G.pending = null; G.drawn = null;
+  G.result = { type: "draw", deltas: [0, 0, 0, 0] };
+  render();
+  later(showResult, 600);
+}
+
+/* ================= Rendering ================= */
+const $ = id => document.getElementById(id);
+const fmt = n => n.toLocaleString("en-US");
+const CAT = "cat.png";
+
+function plate(i) {
+  const s = G.seats[i];
+  const active = G.phase !== "over" && G.turn === i;
+  const call = G.callout && G.callout.seat === i ? `<span class="callout">${G.callout.text}</span>` : "";
+  return `<div class="plate${active ? " active" : ""}">${call}
+    <span class="ava" style="background:${AVA[i]}"><img src="${CAT}" alt=""></span>
+    <span class="pn">${s.name}</span>
+    <span class="wind-tag" title="${WIND_EN[seatWind(i)]} seat">${WINDS[seatWind(i)]}</span>
+    ${i === G.dealer ? `<span class="dealer-tag" title="Dealer">Dealer</span>` : ""}
+    <span class="score">${fmt(s.score)}</span></div>`;
+}
+function meldHTML(m, rot) {
+  return `<span class="meld" title="${m.type}">${m.tiles.map((t, k) =>
+    tileEl(m.concealed && (k === 0 || k === 3) ? -1 : t, rot)).join("")}</span>`;
+}
+function renderOpponent(i) {
+  const s = G.seats[i], rot = ROTS[i];
+  const hand = G.reveal ? s.hand.slice().sort((a, b) => a - b) : s.hand.map(() => -1);
+  const tiles = hand.map(t => tileEl(t, rot)).join("");
+  const melds = s.melds.map(m => meldHTML(m, rot)).join("");
+  $("seat" + i).innerHTML = plate(i) +
+    `<div class="strip" aria-label="${s.name} holds ${s.hand.length} tiles">${tiles}${melds}</div>`;
+}
+function handView() {
+  const h = G.seats[0].hand.slice();
+  let drawn = null;
+  if (G.drawn && G.drawn.seat === 0) { h.splice(h.indexOf(G.drawn.tile), 1); drawn = G.drawn.tile; }
+  h.sort((a, b) => a - b);
+  if (drawn != null) h.push(drawn);
+  return { list: h, drawnIdx: drawn != null ? h.length - 1 : -1 };
+}
+function myTurn() { return G.phase === "discard" && G.turn === 0; }
+
+function renderMe() {
+  const s = G.seats[0];
+  const { list, drawnIdx } = handView();
+  const live = myTurn();
+  const winTile = G.result && G.result.winner === 0 ? G.result.tile : null;
+  let winMarked = false;
+  const hand = list.map((t, i) => {
+    let cls = "htile";
+    if (i === G.sel) cls += " sel";
+    if (i === drawnIdx) cls += " drawn";
+    let inner = tileSVG(t);
+    if (winTile === t && !winMarked && G.phase === "over") { winMarked = true; cls += " won"; }
+    return `<button type="button" class="${cls}" data-i="${i}" ${live ? "" : "disabled"} aria-label="${tileName(t)}${i === drawnIdx ? ", just drawn" : ""}${i === G.sel ? ", lifted: press again to discard" : ""}">${inner}</button>`;
+  }).join("");
+  const melds = s.melds.map(m => meldHTML(m, 0)).join("");
+  $("seat0").innerHTML =
+    `<div class="bar" id="bar" aria-live="polite">${barHTML()}</div>
+     <div class="mine">${plate(0)}<div class="hand${live ? " live" : ""}" id="hand">${hand}</div>${melds ? `<div class="mymelds">${melds}</div>` : ""}</div>`;
+}
+function miniTiles(ts) { return `<span class="mini">${ts.map(t => tileEl(t)).join("")}</span>`; }
+function barHTML() {
+  const s = G.seats[0];
+  if (G.phase === "over") {
+    return `<span class="msg">${G.result.type === "draw" ? "The wall ran out. No one wins this hand." : `<b>${G.result.winner === 0 ? "You" : NAMES[G.result.winner]}</b> won this hand.`}</span>
+      <button type="button" class="btn" data-act="result">Result</button>
+      <button type="button" class="btn primary" data-act="next">Next hand</button>`;
+  }
+  if (G.phase === "claim") {
+    const o = G.pending[0], { seat, tile } = G.last;
+    let b = `<span class="msg"><b>${NAMES[seat]}</b> threw ${tileName(tile)}</span>`;
+    if (o.ron) b += `<button type="button" class="btn win" data-act="ron">Win!</button>`;
+    if (o.kong) b += `<button type="button" class="btn" data-act="kong">Kong ${miniTiles([tile, tile, tile, tile])}</button>`;
+    if (o.pung) b += `<button type="button" class="btn" data-act="pung">Pung ${miniTiles([tile, tile, tile])}</button>`;
+    o.chows.forEach((pr, k) => { b += `<button type="button" class="btn" data-act="chow" data-k="${k}">Chow ${miniTiles([...pr, tile].sort((a, b) => a - b))}</button>`; });
+    b += `<button type="button" class="btn primary" data-act="pass">Pass</button>`;
+    return b;
+  }
+  if (myTurn()) {
+    let b = "";
+    if (canTsumo(0)) b += `<button type="button" class="btn win" data-act="tsumo">Win!</button>`;
+    kongOptions(0).forEach((k, i) => { b += `<button type="button" class="btn" data-act="mykong" data-k="${i}">Kong ${miniTiles([k.t, k.t, k.t, k.t])}</button>`; });
+    if (G.sel >= 0) {
+      const t = handView().list[G.sel];
+      b = `<span class="msg">Tap again to discard</span>` + b + `<button type="button" class="btn primary" data-act="discard">Discard ${miniTiles([t])}</button>`;
+    } else {
+      b = `<span class="msg"><b>Your turn.</b> Pick a tile to discard.</span>` + b;
+    }
+    return b;
+  }
+  const ready = shanten(counts(s.hand), s.melds.length) === 0 ? ` <span class="chip">One tile from winning</span>` : "";
+  return `<span class="msg">${NAMES[G.turn]} is thinking…</span>${ready}`;
+}
+function renderCenter() {
+  const pools = [0, 1, 2, 3].map(i => {
+    const d = G.seats[i].discards;
+    return `<div class="dz dz${i}" aria-label="${NAMES[i]}'s discards">${d.map((t, k) =>
+      tileEl(t, ROTS[i], G.last && G.last.seat === i && k === d.length - 1 ? "last" : "")).join("")}</div>`;
+  }).join("");
+  const dials = [0, 1, 2, 3].map(i =>
+    `<span class="dial dial${i}${G.phase !== "over" && G.turn === i ? " on" : ""}" title="${NAMES[i]}: ${WIND_EN[seatWind(i)]}">${WINDS[seatWind(i)]}</span>`).join("");
+  $("center").innerHTML = pools +
+    `<div class="info">${dials}<div class="mid"><span class="pw" title="${WIND_EN[G.prevailing]} round">${WINDS[G.prevailing]}</span><span class="lbl">round</span><span class="wall" title="Tiles left in the wall">${G.wall.length}</span><span class="lbl">left</span></div></div>`;
+}
+function render() {
+  for (let i = 1; i < 4; i++) renderOpponent(i);
+  renderCenter();
+  renderMe();
+  $("roundStat").textContent = `${WIND_EN[G.prevailing]} ${G.dealerIdx + 1}`;
+  $("scoreStat").textContent = fmt(G.seats[0].score);
+}
+
+function showResult() {
+  const r = G.result;
+  if (!r) return;
+  if (r.type === "draw") {
+    $("resTitle").textContent = "Draw";
+    $("resSub").textContent = "The wall ran out before anyone finished a hand. The dealer stays.";
+    $("resHand").innerHTML = ""; $("resFans").innerHTML = "";
+  } else {
+    const w = G.seats[r.winner];
+    $("resTitle").textContent = r.winner === 0 ? "You win!" : `${w.name} wins`;
+    $("resSub").textContent = r.from == null ? `Self-drawn ${tileName(r.tile)}` : `On ${r.from === 0 ? "your" : NAMES[r.from] + "'s"} discard: ${tileName(r.tile)}`;
+    let marked = false;
+    const hand = w.hand.slice().sort((a, b) => a - b).map(t => {
+      const m = !marked && t === r.tile; if (m) marked = true;
+      return tileEl(t, 0, m ? "win" : "");
+    }).join("");
+    $("resHand").innerHTML = `<span class="meld" style="display:flex;gap:1px">${hand}</span>` + w.melds.map(m => meldHTML(m, 0)).join("");
+    $("resFans").innerHTML = r.ev.fans.map(([n, f]) => `<li><span>${n}</span><b>${f}</b></li>`).join("") +
+      `<li class="total"><span>${r.ev.total} fan · worth ${fmt(r.V)}</span><b>${r.from == null ? "everyone pays" : "discarder pays ×2"}</b></li>`;
+  }
+  $("resPay").innerHTML = G.seats.map((s, i) => {
+    const d = r.deltas[i];
+    return `<div><span>${s.name}</span><span class="${d > 0 ? "up" : d < 0 ? "down" : ""}">${d > 0 ? "+" : ""}${fmt(d)}</span><span class="score">${fmt(s.score)}</span></div>`;
+  }).join("");
+  $("result").hidden = false;
+  $("nextBtn").focus();
+}
+
+/* ================= Input ================= */
+$("seat0").addEventListener("click", e => {
+  const tileBtn = e.target.closest(".htile");
+  if (tileBtn) {
+    if (!myTurn()) return;
+    const i = +tileBtn.dataset.i;
+    if (G.sel === i) { discard(0, handView().list[i]); return; }
+    G.sel = i; render();
+    const again = document.querySelector(`.htile[data-i="${i}"]`);
+    if (again && tileBtn === document.activeElement) again.focus();
+    return;
+  }
+  const b = e.target.closest("[data-act]");
+  if (!b) return;
+  const act = b.dataset.act;
+  if (act === "next") return nextHand();
+  if (act === "result") return showResult();
+  if (G.phase === "claim") {
+    const o = G.pending[0];
+    G.phase = "wait";
+    if (act === "ron") return resolveClaims({ type: "ron" });
+    if (act === "kong") return resolveClaims({ type: "kong" });
+    if (act === "pung") return resolveClaims({ type: "pung" });
+    if (act === "chow") return resolveClaims({ type: "chow", tiles: o.chows[+b.dataset.k] });
+    return resolveClaims(null);
+  }
+  if (!myTurn()) return;
+  if (act === "tsumo") return win(0, null, G.drawn.tile);
+  if (act === "mykong") return doKong(0, kongOptions(0)[+b.dataset.k]);
+  if (act === "discard" && G.sel >= 0) return discard(0, handView().list[G.sel]);
+});
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") { $("help").hidden = true; $("result").hidden = true; }
+});
+$("viewBtn").onclick = () => { $("result").hidden = true; };
+$("nextBtn").onclick = () => nextHand();
+$("helpBtn").onclick = () => { $("help").hidden = false; $("helpClose").focus(); };
+$("helpClose").onclick = () => { $("help").hidden = true; };
+$("newGameBtn").onclick = () => { $("help").hidden = true; newGame(); };
+for (const id of ["help", "result"]) $(id).addEventListener("click", e => { if (e.target.id === id) $(id).hidden = true; });
+$("themeBtn").onclick = () => {
+  const root = document.documentElement;
+  const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  root.dataset.theme = dark ? "light" : "dark";
+  try { localStorage.setItem("mahjong-theme", root.dataset.theme); } catch (e) {}
+};
+
+/* static art */
+$("logoTile").innerHTML = tileSVG(31);
+$("helpChars").innerHTML = [0, 1, 2, 3, 4, 5, 6, 7, 8].map(t => tileEl(t)).join("");
+$("helpCoins").innerHTML = [9, 10, 11, 12, 13, 14, 15, 16, 17].map(t => tileEl(t)).join("");
+$("helpBamboo").innerHTML = [18, 19, 20, 21, 22, 23, 24, 25, 26].map(t => tileEl(t)).join("");
+$("helpHonors").innerHTML = [27, 28, 29, 30, 31, 32, 33].map(t => tileEl(t)).join("");
+
+let firstVisit = true;
+try { firstVisit = !localStorage.getItem("mahjong-seen"); localStorage.setItem("mahjong-seen", "1"); } catch (e) {}
+newGame();
+if (firstVisit) $("help").hidden = false;
+</script>
+</body>
+</html>
