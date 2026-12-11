@@ -1,0 +1,106 @@
+/* Tile containers and SVG tile art classes. */
+.t {
+  display: block;
+  flex: none;
+  width: var(--s);
+  height: var(--sh);
+}
+.t.side {
+  width: var(--sh);
+  height: var(--s);
+}
+.t svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  /* A small shadow on the felt, so tiles sit on the table instead of being printed on it. */
+  filter: drop-shadow(0 1.5px 1.5px rgba(40, 30, 50, 0.28));
+}
+.mini .t svg {
+  filter: none;
+}
+/* The newest discard drops into the pile (no outline). */
+.t.last {
+  animation: drop 0.3s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+
+/* tile art */
+.face {
+  fill: var(--tile-face);
+  stroke: var(--tile-line);
+  stroke-width: 1.2;
+}
+.edge {
+  fill: var(--tile-edge);
+}
+.edge-dark {
+  fill: color-mix(in srgb, var(--tile-edge) 70%, var(--plum));
+}
+.back {
+  fill: var(--tile-back);
+}
+.back-in {
+  fill: var(--tile-back-in);
+}
+.paw {
+  fill: var(--paw);
+}
+.cjk {
+  font-family: var(--font-cjk);
+  font-weight: 800;
+}
+.lat {
+  font-family: var(--font-display);
+  font-weight: 800;
+}
+.f-r {
+  fill: var(--red);
+}
+.f-g {
+  fill: var(--green);
+}
+.f-b {
+  fill: var(--blue);
+}
+.f-k {
+  fill: var(--plum);
+}
+.f-w {
+  fill: #fff;
+}
+.s-r {
+  fill: none;
+  stroke: var(--red);
+}
+.s-g {
+  fill: none;
+  stroke: var(--green);
+}
+.s-b {
+  fill: none;
+  stroke: var(--blue);
+}
+.node {
+  stroke: rgba(255, 255, 255, 0.75);
+  stroke-width: 1.4;
+}
+
+@keyframes drop {
+  from {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+/* A discard on its way from the thrower to the pile (see animateThrow in ui/render.js). */
+.t.flying {
+  position: fixed;
+  z-index: 50;
+  pointer-events: none;
+  margin: 0;
+}

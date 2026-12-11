@@ -1,0 +1,289 @@
+/* ---------- The table, seen from above ---------- */
+.table-wrap {
+  container-type: inline-size;
+  width: 100%;
+}
+.table {
+  /* --s: small tiles (opponents). --h: the tiles in your hand.
+     Each is the smaller of a width share and a height share. The height share is what's left of the
+     screen after the fixed parts (header, name tags, status bar, spacing: about 330px), split so the
+     side players' 13-tile columns plus your hand always fit without scrolling. */
+  --s: clamp(8px, min(3.4cqw, (100dvh - 365px) / 20), 40px);
+  --sh: calc(var(--s) * 4 / 3);
+  /* --d: tiles in the discard pile, larger than the other table tiles so they're easy to read. */
+  --d: calc(var(--s) * 1.75);
+  /* Your hand gets the whole width: 14 tiles, the gap before the drawn tile, and the turn ring. */
+  --h: clamp(24px, min((100cqw - 110px) / 14.6, (100dvh - 350px) / 6.6), 88px);
+  /* The discard pile shows up to --pile-cols tiles per row, fewer if the table is too narrow:
+     --pile-reserve is the width kept free for the players on the left and right. */
+  --pile-cols: 15;
+  --pile-reserve: 264px;
+  position: relative;
+  background: radial-gradient(circle at 50% 45%, transparent 55%, var(--felt-line) 100%), var(--felt);
+  border: 6px solid var(--frame);
+  border-radius: 28px;
+  box-shadow: var(--shadow);
+  padding: 14px 14px 20px; /* extra at the bottom for the turn ring around your hand */
+  display: grid;
+  gap: 10px 8px;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-areas: "top top top" "left center right" "bottom bottom bottom";
+  align-items: center;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* seats */
+.seat {
+  /* --ring: how far the turn ring sits out from a player's tiles. Seat gaps leave room for it. */
+  --ring: 10px;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--ring) + 6px);
+  min-width: 0;
+}
+.seat.top {
+  grid-area: top;
+  flex-direction: column;
+}
+.seat.left {
+  grid-area: left;
+  flex-direction: column;
+  justify-self: start;
+}
+.seat.right {
+  grid-area: right;
+  flex-direction: column;
+  justify-self: end;
+}
+.seat.bottom {
+  grid-area: bottom;
+  /* One column as wide as your hand, so the name tag and status bar line up with it. */
+  display: grid;
+  grid-template-columns: minmax(0, max-content);
+  justify-content: center;
+  gap: calc(var(--ring) + 4px);
+}
+.strip {
+  display: flex;
+  gap: 1px;
+  align-items: center;
+}
+.seat.top .strip {
+  flex-direction: row-reverse;
+}
+.seat.left .strip {
+  flex-direction: column;
+}
+.seat.right .strip {
+  flex-direction: column-reverse;
+}
+/* The side columns always keep room for their longest usual hand (14 tiles while it's their turn,
+   plus the gaps before up to four claimed sets), so the table doesn't grow and shrink as they draw
+   and discard. */
+.seat.left .strip,
+.seat.right .strip {
+  min-height: calc(var(--s) * 15.4 + 13px);
+  justify-content: center; /* both columns line up, instead of one hugging each end */
+}
+.meld {
+  display: flex;
+  gap: 1px;
+}
+.seat.top .meld {
+  flex-direction: row-reverse;
+}
+.seat.left .meld {
+  flex-direction: column;
+}
+.seat.right .meld {
+  flex-direction: column-reverse;
+}
+.seat.top .meld,
+.seat.top .melds-gap {
+  margin-left: calc(var(--s) * 0.35);
+}
+.seat.left .meld {
+  margin-top: calc(var(--s) * 0.35);
+}
+.seat.right .meld {
+  margin-bottom: calc(var(--s) * 0.35);
+}
+
+.plate {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  background: var(--surface);
+  border-radius: 999px;
+  padding: 3px 10px 3px 3px;
+  box-shadow: var(--shadow);
+  font-weight: 800;
+  font-size: 13px;
+  line-height: 1.2;
+  transition: box-shadow 0.2s;
+}
+.plate.active {
+  background: var(--accent);
+  color: var(--accent-ink);
+  box-shadow:
+    0 0 0 3px var(--accent),
+    var(--shadow);
+}
+.ava {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.ava img {
+  width: 82%;
+  height: 82%;
+  object-fit: contain;
+}
+.callout {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 6px);
+  transform: translateX(-50%);
+  background: var(--ink);
+  color: var(--surface);
+  padding: 3px 11px;
+  border-radius: 999px;
+  font-family: var(--font-display);
+  font-size: 13px;
+  z-index: 5;
+  animation: pop 0.3s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.seat.top .callout {
+  bottom: auto;
+  top: calc(100% + 6px);
+}
+
+/* center: one shared pile of every discard, in the order thrown, wrapping in rows */
+.center {
+  grid-area: center;
+  align-self: stretch;
+  /* Fallback width; src/ui/pileLayout.js sets the real width and tile size (--d) to fit the space. */
+  width: min(calc(var(--d) * var(--pile-cols) + (var(--pile-cols) - 1) * 1px), calc(100cqw - var(--pile-reserve)));
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  justify-content: flex-start; /* rows fill left to right, so the order thrown reads naturally */
+  gap: 1px;
+}
+
+/* When the pile is too full to show at a readable size it scrolls (see src/ui/pileLayout.js). */
+.center.scrolls {
+  overflow-y: auto;
+  align-content: flex-start;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--frame) transparent;
+  /* A soft fade at the top hints that there are more (older) tiles above. */
+  mask-image: linear-gradient(to bottom, transparent 0, #000 18px);
+}
+.center .t {
+  width: var(--d);
+  height: calc(var(--d) * 4 / 3);
+}
+
+/* Whose turn it is: their name tag (.plate.active) fills with the accent color and their tiles glow. */
+.seat .strip,
+.seat .rack {
+  position: relative;
+}
+/* The ring is its own layer so it can sit out from the tiles (a shadow can't be offset). */
+.seat.turn .strip::before,
+.seat.turn .rack::before {
+  content: "";
+  position: absolute;
+  inset: calc(var(--ring) * -1);
+  border: 3px solid color-mix(in srgb, var(--accent) 80%, transparent);
+  border-radius: 10px;
+  box-shadow: 0 0 18px 4px color-mix(in srgb, var(--accent) 45%, transparent);
+  pointer-events: none;
+}
+/* Around your rack the ring follows its rounder corners, and its bottom clears the rack's front
+   lip (6px, see .rack), so the gap is the same on every side. */
+.seat.turn .rack::before {
+  --gap: calc(var(--ring) * 0.6);
+  inset: calc(var(--gap) * -1) calc(var(--gap) * -1) calc(var(--gap) * -1 - 6px);
+  border-radius: 18px;
+}
+
+@keyframes pop {
+  from {
+    transform: translateX(-50%) scale(0.4);
+  }
+  to {
+    transform: translateX(-50%) scale(1);
+  }
+}
+
+/* Narrow tables: plates on the sides stack, names hide. */
+@container (max-width: 640px) {
+  .table {
+    border-width: 4px;
+    border-radius: 20px;
+    padding: 8px 8px 22px; /* room for the Sort tab under your hand */
+    gap: 8px 4px;
+  }
+  .seat {
+    --ring: 7px;
+  }
+  /* A full 14-tile hand plus its turn ring must fit the width of a phone. */
+  .table {
+    --s: clamp(10px, min(4.6cqw, (100dvh - 330px) / 17), 36px);
+    --h: clamp(16px, min((100cqw - 90px) / 14.4, (100dvh - 330px) / 7), 80px);
+    --d: calc(var(--s) * 1.6);
+    --pile-cols: 8;
+    --pile-reserve: 120px;
+  }
+  .rack {
+    gap: 1px;
+  }
+  /* Room for two lines (a claim prompt wraps here), so the table doesn't grow when one appears. */
+  .bar {
+    min-height: 74px;
+  }
+  .seat.left .plate,
+  .seat.right .plate {
+    flex-direction: column;
+    border-radius: 14px;
+    padding: 4px;
+    gap: 2px;
+  }
+  .seat.left .pn,
+  .seat.right .pn {
+    display: none;
+  }
+  .plate {
+    font-size: 12px;
+  }
+  .ava {
+    width: 22px;
+    height: 22px;
+  }
+  .btn {
+    padding: 6px 10px;
+  }
+}
+
+/* Online: someone whose connection dropped; a cat plays for them until they're back. */
+.plate.is-away .ava {
+  opacity: 0.45;
+}
+.plate .away {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  background: var(--bg);
+  border-radius: 999px;
+  padding: 1px 6px;
+}

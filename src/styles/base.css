@@ -1,0 +1,181 @@
+/* Page layout, header, generic buttons. */
+* {
+  box-sizing: border-box;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+}
+[hidden] {
+  display: none !important;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.45;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 12px max(16px, env(safe-area-inset-right, 0px)) 16px max(16px, env(safe-area-inset-left, 0px));
+}
+.wrap {
+  max-width: 1280px;
+  width: 100%;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Header: title on the left, help and theme buttons on the right */
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+h1 {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(28px, 5vw, 40px);
+  line-height: 1;
+  margin: 0;
+  letter-spacing: -0.01em;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+h1 .icon {
+  width: 0.78em;
+  height: 1.04em;
+  display: block;
+}
+.header-actions {
+  display: flex;
+  gap: 8px;
+}
+.icon-btn {
+  border: 0;
+  cursor: pointer;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+  border-radius: 12px;
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  touch-action: manipulation;
+}
+.icon-btn svg {
+  width: 21px;
+  height: 21px;
+}
+.icon-btn .sun,
+:root[data-theme="dark"] .icon-btn .moon {
+  display: none;
+}
+:root[data-theme="dark"] .icon-btn .sun {
+  display: block;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .icon-btn .moon {
+    display: none;
+  }
+  :root:not([data-theme="light"]) .icon-btn .sun {
+    display: block;
+  }
+}
+
+/* Header chip naming the online room you're in; opens the room card. */
+.room-chip {
+  border: 0;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+  align-self: center;
+  border-radius: 999px;
+  padding: 6px 14px;
+  min-height: 36px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  box-shadow: var(--shadow);
+  letter-spacing: 0.02em;
+  touch-action: manipulation;
+}
+.room-chip.warn {
+  background: var(--surface);
+  color: var(--muted);
+}
+.room-chip:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.btn {
+  border: 0;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+  border-radius: 12px;
+  padding: 8px 14px;
+  min-height: 44px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  touch-action: manipulation;
+}
+.btn.primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.btn.outline {
+  background: transparent;
+  color: var(--ink);
+  box-shadow: inset 0 0 0 2.5px var(--accent);
+}
+.btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.btn.win {
+  background: var(--red);
+  color: #fff;
+}
+.btn .mini {
+  display: flex;
+  gap: 1px;
+}
+.btn .mini .t {
+  width: 17px;
+  height: 23px;
+}
+.btn:focus-visible,
+.icon-btn:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (max-width: 560px) {
+  .icon-btn {
+    width: 42px;
+    height: 42px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
