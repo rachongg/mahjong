@@ -1,9 +1,9 @@
 /** The result card and the help card. */
 import { tileName, sortedTiles } from "../core/tiles.js";
-import { PLAYER_NAMES, HUMAN } from "../game/config.js";
 import { tileEl, tileSVG } from "./tileArt.js";
 import { meldHTML } from "./render.js";
-import { $, fmt } from "./dom.js";
+import { groupHand } from "../core/rules.js";
+import { $ } from "./dom.js";
 
 export const openOverlay = (id, focusId) => {
   $(id).hidden = false;
@@ -13,48 +13,31 @@ export const closeOverlay = (id) => {
   $(id).hidden = true;
 };
 
-/** @param {import("../game/Game.js").Game} game */
-export function showResult(game) {
-  const r = game.result;
+/** @param {any} state the table as you see it (Game#view); every hand is face up by now */
+export function showResult(state) {
+  const r = state?.result;
   if (!r) return;
 
   if (r.type === "draw") {
     $("resTitle").textContent = "Draw";
-    $("resSub").textContent = "The wall ran out before anyone finished a hand. The dealer stays.";
+    $("resSub").textContent = "The wall ran out before anyone finished a hand.";
     $("resHand").innerHTML = "";
-    $("resFans").innerHTML = "";
   } else {
-    const w = game.seats[r.winner];
-    $("resTitle").textContent = r.winner === HUMAN ? "You win!" : `${w.name} wins`;
+    const w = state.seats[r.winner];
+    $("resTitle").textContent = r.winner === state.me ? "You win!" : `${w.name} wins`;
     $("resSub").textContent =
       r.from == null
         ? `Self-drawn ${tileName(r.tile)}`
-        : `On ${r.from === HUMAN ? "your" : PLAYER_NAMES[r.from] + "'s"} discard: ${tileName(r.tile)}`;
+        : `On ${r.from === state.me ? "your" : state.seats[r.from].name + "'s"} discard: ${tileName(r.tile)}`;
 
-    let marked = false;
-    const hand = sortedTiles(w.hand)
-      .map((t) => {
-        const isWinTile = !marked && t === r.tile;
-        if (isWinTile) marked = true;
-        return tileEl(t, 0, isWinTile ? "win" : "");
-      })
-      .join("");
-    $("resHand").innerHTML =
-      `<span class="meld" style="display:flex;gap:1px">${hand}</span>` + w.melds.map((m) => meldHTML(m, 0)).join("");
-
-    const payer = r.from == null ? "everyone pays" : "discarder pays ×2";
-    $("resFans").innerHTML =
-      r.ev.fans.map(([name, fan]) => `<li><span>${name}</span><b>${fan}</b></li>`).join("") +
-      `<li class="total"><span>${r.ev.total} fan · worth ${fmt(r.V)}</span><b>${payer}</b></li>`;
+    // How it won: the sets of 3 (the ones in hand, then the claimed ones), then the pair.
+    const groups = groupHand(w.tiles);
+    const pair = groups?.pop();
+    const group = (g) => `<span class="meld">${g.map((t) => tileEl(t)).join("")}</span>`;
+    $("resHand").innerHTML = groups
+      ? groups.map(group).join("") + w.melds.map((m) => meldHTML(m, 0)).join("") + group(pair)
+      : group(sortedTiles(w.tiles)); // Thirteen orphans: no sets, just the hand
   }
-
-  $("resPay").innerHTML = game.seats
-    .map((s, i) => {
-      const d = r.deltas[i];
-      const cls = d > 0 ? "up" : d < 0 ? "down" : "";
-      return `<div><span>${s.name}</span><span class="${cls}">${d > 0 ? "+" : ""}${fmt(d)}</span><span class="score">${fmt(s.score)}</span></div>`;
-    })
-    .join("");
 
   openOverlay("result", "nextBtn");
 }

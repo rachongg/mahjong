@@ -1,7 +1,9 @@
 import { describe, it, expect } from "vitest";
 import { Game } from "../src/game/Game.js";
-import { Phase, HUMAN, START_POINTS } from "../src/game/config.js";
-import { chooseDiscard, chooseClaim } from "../src/game/bot.js";
+import { Phase, HUMAN, TIMING, BOT_MISTAKES } from "../src/game/config.js";
+import { chooseDiscard, chooseClaim, bestDiscard } from "../src/game/bot.js";
+import { counts } from "../src/core/tiles.js";
+import { winShanten } from "../src/core/rules.js";
 import { parse, seededRandom, fakeScheduler } from "./helpers.js";
 
 function makeGame(seed = 1) {
@@ -10,10 +12,10 @@ function makeGame(seed = 1) {
   return { game, timers };
 }
 
-/** Every tile is somewhere: wall, hands, melds or discards. */
+/** Every tile is somewhere: wall, hands, melds or the discard pile. */
 function tileTotal(game) {
-  let n = game.wall.length;
-  for (const s of game.seats) n += s.hand.length + s.discards.length + s.melds.reduce((a, m) => a + m.tiles.length, 0);
+  let n = game.wall.length + game.discards.length;
+  for (const s of game.seats) n += s.hand.length + s.melds.reduce((a, m) => a + m.tiles.length, 0);
   return n;
 }
 
@@ -23,11 +25,11 @@ function autoplay(game, timers, maxSteps = 5000) {
     expect(tileTotal(game)).toBe(136);
     if (game.phase === Phase.CLAIM) {
       const choice = chooseClaim(game, HUMAN, game.pending[HUMAN], game.last.tile);
-      if (!choice) game.answerClaim("pass");
-      else if (choice.type === "chow") game.answerClaim("chow", game.pending[HUMAN].chows.indexOf(choice.tiles));
-      else game.answerClaim(choice.type);
-    } else if (game.isHumanTurn()) {
-      if (game.canSelfDraw(HUMAN)) game.declareSelfDraw();
+      if (!choice) game.answerClaim(HUMAN, "pass");
+      else if (choice.type === "chow") game.answerClaim(HUMAN, "chow", game.pending[HUMAN].chows.indexOf(choice.tiles));
+      else game.answerClaim(HUMAN, choice.type);
+    } else if (game.isTurnOf(HUMAN)) {
+      if (game.canSelfDraw(HUMAN)) game.declareSelfDraw(HUMAN);
       else game.discard(HUMAN, chooseDiscard(game, HUMAN));
     } else if (!timers.runNext()) {
       throw new Error(`Stuck in phase ${game.phase}`);
@@ -42,24 +44,24 @@ describe("Game", () => {
     expect(game.seats.map((s) => s.hand.length)).toEqual([14, 13, 13, 13]);
     expect(game.wall).toHaveLength(136 - 53);
     expect(game.phase).toBe(Phase.DISCARD);
-    expect(game.isHumanTurn()).toBe(true);
+    expect(game.isTurnOf(HUMAN)).toBe(true);
   });
 
   it("lifts a tile on the first tap and discards it on the second", () => {
     const { game } = makeGame();
     game.newGame();
-    const t = game.handView().list[3];
-    game.tapTile(3);
-    expect(game.sel).toBe(3);
-    game.tapTile(3);
-    expect(game.seats[HUMAN].discards).toEqual([t]);
+    const t = game.handView(HUMAN).list[3];
+    game.tapTile(HUMAN, 3);
+    expect(game.seats[HUMAN].sel).toBe(3);
+    game.tapTile(HUMAN, 3);
+    expect(game.discards).toEqual([t]);
     expect(game.seats[HUMAN].hand).toHaveLength(13);
   });
 
   it("keeps the drawn tile at the end of the hand view", () => {
     const { game } = makeGame();
     game.newGame();
-    const { list, drawnIdx } = game.handView();
+    const { list, drawnIdx } = game.handView(HUMAN);
     expect(drawnIdx).toBe(13);
     expect(list[drawnIdx]).toBe(game.drawn.tile);
   });
@@ -80,24 +82,25 @@ describe("Game", () => {
   it("passes the deal unless the dealer wins or the hand is drawn", () => {
     const { game } = makeGame();
     game.newGame();
-    game.result = { type: "win", winner: 2, deltas: [0, 0, 0, 0] };
+    game.result = { type: "win", winner: 2 };
     game.nextHand();
     expect(game.dealer).toBe(1);
 
-    game.result = { type: "draw", deltas: [0, 0, 0, 0] };
+    game.result = { type: "draw" };
     game.nextHand();
     expect(game.dealer).toBe(1);
   });
 
-  it("advances the round wind after four dealers", () => {
+  it("passes the deal all the way around the table", () => {
     const { game } = makeGame();
     game.newGame();
+    const dealers = [];
     for (let i = 0; i < 4; i++) {
-      game.result = { type: "win", winner: (game.dealer + 1) % 4, deltas: [0, 0, 0, 0] };
+      game.result = { type: "win", winner: (game.dealer + 1) % 4 };
       game.nextHand();
+      dealers.push(game.dealer);
     }
-    expect(game.prevailing).toBe(1);
-    expect(game.dealer).toBe(0);
+    expect(dealers).toEqual([1, 2, 3, 0]);
   });
 
   it.each([1, 2, 3, 4, 5, 6, 7, 8])("plays a full hand to completion (seed %i)", (seed) => {
@@ -109,10 +112,31 @@ describe("Game", () => {
 
     expect(game.phase).toBe(Phase.OVER);
     expect(tileTotal(game)).toBe(136);
-    const total = game.seats.reduce((a, s) => a + s.score, 0);
-    expect(total).toBe(4 * START_POINTS);
     while (timers.runNext());
     expect(results).toHaveLength(1);
+  });
+
+  it("keeps one shared discard pile in the order tiles were thrown, minus claimed tiles", () => {
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+      const { game, timers } = makeGame(seed);
+      // A model of the pile, built by watching the engine: push on discard, pop on claim or win.
+      const model = [];
+      const wrap = (name, before) => {
+        const orig = game[name].bind(game);
+        game[name] = (...args) => {
+          before(...args);
+          return orig(...args);
+        };
+      };
+      wrap("discard", (_p, t) => model.push(t));
+      wrap("applyClaim", () => model.pop());
+      wrap("win", (_q, from) => {
+        if (from != null) model.pop();
+      });
+      game.newGame();
+      autoplay(game, timers);
+      expect(game.discards).toEqual(model);
+    }
   });
 
   it("ignores timers from a previous hand", () => {
@@ -120,7 +144,7 @@ describe("Game", () => {
     const changes = [];
     game.on("change", () => changes.push(game.gen));
     game.newGame();
-    game.discard(HUMAN, game.handView().list[0]);
+    game.discard(HUMAN, game.handView(HUMAN).list[0]);
     game.startHand(); // abandon the hand with timers still queued
     const gen = game.gen;
     changes.length = 0;
@@ -129,18 +153,188 @@ describe("Game", () => {
   });
 });
 
+describe("rearranging your hand", () => {
+  function setup() {
+    const { game, timers } = makeGame();
+    game.newGame();
+    game.seats[HUMAN].hand = parse("123m 456p 789s 1234z 5z"); // 14 tiles, last one "drawn"
+    game.drawn = { seat: HUMAN, tile: parse("5z")[0] };
+    return { game, timers };
+  }
+
+  it("moves a tile to a new position", () => {
+    const { game } = setup();
+    const before = game.handView(HUMAN).list;
+    game.moveTile(HUMAN, 0, 3, before[0]);
+    const after = game.handView(HUMAN).list;
+    expect(after.slice(0, 4)).toEqual([before[1], before[2], before[3], before[0]]);
+    expect(after).toHaveLength(14);
+  });
+
+  it("ignores a stale or out-of-range move", () => {
+    const { game } = setup();
+    const before = game.handView(HUMAN).list;
+    game.moveTile(HUMAN, 0, 3, before[5]); // wrong expected tile
+    game.moveTile(HUMAN, 0, 99);
+    expect(game.handView(HUMAN).list).toEqual(before);
+    expect(game.seats[HUMAN].order).toBe(null);
+  });
+
+  it("keeps your arrangement after discarding and puts new draws at the end", () => {
+    const { game } = setup();
+    const view = game.handView(HUMAN).list;
+    game.moveTile(HUMAN, 12, 0); // North wind to the front
+    const arranged = game.handView(HUMAN).list;
+    expect(arranged[0]).toBe(view[12]);
+
+    game.discard(HUMAN, arranged[1]);
+    const expected = arranged.filter((_, k) => k !== 1);
+    expect(game.handView(HUMAN).list).toEqual(expected);
+
+    game.drawTile(HUMAN, false);
+    const { list, drawnIdx } = game.handView(HUMAN);
+    expect(drawnIdx).toBe(list.length - 1);
+    expect(list[drawnIdx]).toBe(game.drawn.tile);
+    expect(list.slice(0, -1)).toEqual(expected);
+  });
+
+  it("keeps the lifted tile lifted when it moves", () => {
+    const { game } = setup();
+    game.tapTile(HUMAN, 2);
+    const lifted = game.handView(HUMAN).list[2];
+    game.moveTile(HUMAN, 2, 7);
+    expect(game.handView(HUMAN).list[game.seats[HUMAN].sel]).toBe(lifted);
+  });
+
+  it("can go back to sorted, and resets each hand", () => {
+    const { game } = setup();
+    const sorted = game.handView(HUMAN).list;
+    game.moveTile(HUMAN, 0, 5);
+    game.sortHand(HUMAN);
+    expect(game.handView(HUMAN).list).toEqual(sorted);
+
+    game.moveTile(HUMAN, 0, 5);
+    game.startHand();
+    expect(game.seats[HUMAN].order).toBe(null);
+  });
+});
+
+describe("claiming a pung", () => {
+  /** Tofu (seat 2) discards a 5 Coin while you hold two. */
+  function offerPung() {
+    const { game, timers } = makeGame();
+    game.newGame();
+    const fiveCoin = parse("5p")[0];
+    game.seats[HUMAN].hand = parse("55p 19m 19s 1234z 9p");
+    game.seats[2].hand = parse("5p 123m 456m 789m 11s 2s");
+    game.drawn = null;
+    game.discard(2, fiveCoin);
+    return { game, timers, fiveCoin };
+  }
+
+  it("waits for you and makes the matching tiles glow", () => {
+    const { game, timers, fiveCoin } = offerPung();
+    expect(game.phase).toBe(Phase.CLAIM);
+    expect(game.pungableTile(HUMAN)).toBe(fiveCoin);
+    expect(timers.size).toBe(0); // no timer: the game waits for your choice
+  });
+
+  it("takes the pung when you tap a glowing tile", () => {
+    const { game, fiveCoin } = offerPung();
+    const i = game.handView(HUMAN).list.indexOf(fiveCoin);
+    game.tapTile(HUMAN, i);
+    const meld = game.seats[HUMAN].melds[0];
+    expect(meld.type).toBe("pung");
+    expect(meld.tiles).toEqual([fiveCoin, fiveCoin, fiveCoin]);
+    expect(game.isTurnOf(HUMAN)).toBe(true);
+    expect(game.pungableTile(HUMAN)).toBe(null);
+    expect(game.discards).not.toContain(fiveCoin); // the claimed tile left the pile
+  });
+
+  it("ignores taps on other tiles", () => {
+    const { game, fiveCoin } = offerPung();
+    const i = game.handView(HUMAN).list.findIndex((t) => t !== fiveCoin);
+    game.tapTile(HUMAN, i);
+    expect(game.phase).toBe(Phase.CLAIM);
+    expect(game.seats[HUMAN].melds).toEqual([]);
+  });
+
+  it("moves on when you pass", () => {
+    const { game } = offerPung();
+    game.answerClaim(HUMAN, "pass");
+    expect(game.seats[HUMAN].melds).toEqual([]);
+    expect(game.pungableTile(HUMAN)).toBe(null);
+  });
+});
+
+describe("claim window", () => {
+  it("pauses after every discard before play moves on", () => {
+    const { game, timers } = makeGame();
+    const delays = [];
+    const schedule = timers.schedule;
+    game.schedule = (fn, ms) => {
+      delays.push(ms);
+      schedule(fn, ms);
+    };
+    game.newGame();
+    game.discard(HUMAN, game.handView(HUMAN).list[0]);
+    expect(game.phase).toBe(Phase.WAIT);
+    expect(delays).toContain(TIMING.claimWindow);
+  });
+});
+
 describe("bots", () => {
-  it("throw an isolated tile rather than break a set", () => {
+  const NEVER = () => 0.99; // RNG that never triggers a mistake
+  const ALWAYS = () => 0; // RNG that always triggers one
+
+  function botWith(hand, random) {
     const { game } = makeGame();
     game.newGame();
-    game.seats[1].hand = parse("123m 456p 789s 111z 5s 4z");
+    game.seats[1].hand = parse(hand);
     game.seats[1].melds = [];
+    game.random = random;
+    return game;
+  }
+
+  // All Characters but a stray North wind: throwing the North leaves the hand one tile from winning.
+  const ONE_SUIT = "123m 456m 789m 11m 55m 4z";
+
+  it("throw an isolated tile rather than break a set", () => {
+    const game = botWith(ONE_SUIT, NEVER);
     expect(chooseDiscard(game, 1)).toBe(parse("4z")[0]);
   });
 
-  it("always take a winning discard", () => {
-    const { game } = makeGame();
-    game.newGame();
+  it("sometimes throw a slightly worse tile, but never set the hand back more than a step", () => {
+    const game = botWith(ONE_SUIT, ALWAYS);
+    const best = bestDiscard(game, 1);
+    const t = chooseDiscard(game, 1);
+    expect(t).not.toBe(best.t);
+    const c = counts(game.seats[1].hand);
+    c[t]--;
+    expect(winShanten(c, [])).toBeLessThanOrEqual(best.sh + 1);
+  });
+
+  it("always take a winning discard, even when making mistakes", () => {
+    const game = botWith("123m 456p 789s 111z 5z", ALWAYS);
     expect(chooseClaim(game, 1, { ron: true, pung: false, kong: false, chows: [] }, 0)).toEqual({ type: "ron" });
+  });
+
+  it("sometimes miss a pung they would normally take", () => {
+    // Three pungs, a pair of 5 Coins and two lone honors: punging the 5 Coin gets the hand ready.
+    const hand = "55p 111m 444m 777s 12z";
+    const fiveCoin = parse("5p")[0];
+    const offer = { ron: false, pung: true, kong: false, chows: [] };
+    expect(chooseClaim(botWith(hand, NEVER), 1, offer, fiveCoin)).toEqual({ type: "pung" });
+    expect(chooseClaim(botWith(hand, ALWAYS), 1, offer, fiveCoin)).toBe(null);
+  });
+
+  it("make mistakes at roughly the configured rate", () => {
+    const game = botWith(ONE_SUIT, seededRandom(42));
+    const best = parse("4z")[0];
+    let mistakes = 0;
+    const N = 2000;
+    for (let i = 0; i < N; i++) if (chooseDiscard(game, 1) !== best) mistakes++;
+    expect(mistakes / N).toBeGreaterThan(BOT_MISTAKES.discard - 0.05);
+    expect(mistakes / N).toBeLessThan(BOT_MISTAKES.discard + 0.05);
   });
 });

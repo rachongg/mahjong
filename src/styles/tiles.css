@@ -14,15 +14,15 @@
   width: 100%;
   height: 100%;
   overflow: visible;
+  /* A small shadow on the felt, so tiles sit on the table instead of being printed on it. */
+  filter: drop-shadow(0 1.5px 1.5px rgba(40, 30, 50, 0.28));
 }
+.mini .t svg {
+  filter: none;
+}
+/* The newest discard drops into the pile (no outline). */
 .t.last {
-  border-radius: 4px;
-  box-shadow: 0 0 0 2px var(--accent);
   animation: drop 0.3s cubic-bezier(0.3, 1.5, 0.5, 1);
-}
-.t.win {
-  border-radius: 6px;
-  box-shadow: 0 0 0 3px var(--accent);
 }
 
 /* tile art */
@@ -33,6 +33,9 @@
 }
 .edge {
   fill: var(--tile-edge);
+}
+.edge-dark {
+  fill: color-mix(in srgb, var(--tile-edge) 70%, var(--plum));
 }
 .back {
   fill: var(--tile-back);
@@ -92,4 +95,12 @@
     transform: scale(1);
     opacity: 1;
   }
+}
+
+/* A discard on its way from the thrower to the pile (see animateThrow in ui/render.js). */
+.t.flying {
+  position: fixed;
+  z-index: 50;
+  pointer-events: none;
+  margin: 0;
 }

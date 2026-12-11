@@ -1,5 +1,6 @@
 /**
- * Hand analysis: shanten (tiles away from ready) and complete-hand decompositions.
+ * Hand analysis: shanten (tiles away from ready) for the basic shapes, and complete-hand
+ * decompositions. Which hands actually win is decided in rules.js.
  * All functions here are pure and operate on 34-length count vectors.
  */
 import { ORPHANS, TILE_KINDS, FIRST_HONOR, SUIT_SIZE } from "./tiles.js";
@@ -106,17 +107,6 @@ export function shantenRegular(c, melds) {
   return best;
 }
 
-/** Shanten for seven pairs. */
-export function shantenSevenPairs(c) {
-  let pairs = 0;
-  let kinds = 0;
-  for (const x of c) {
-    if (x >= 2) pairs++;
-    if (x) kinds++;
-  }
-  return 6 - pairs + Math.max(0, 7 - kinds);
-}
-
 /** Shanten for thirteen orphans. */
 export function shantenThirteenOrphans(c) {
   let kinds = 0;
@@ -127,15 +117,6 @@ export function shantenThirteenOrphans(c) {
   }
   return 13 - kinds - pair;
 }
-
-/** Best shanten over every winning shape available (special hands need a fully concealed hand). */
-export function shanten(c, melds) {
-  let s = shantenRegular(c, melds);
-  if (!melds) s = Math.min(s, shantenSevenPairs(c), shantenThirteenOrphans(c));
-  return s;
-}
-
-export const isComplete = (c, melds) => shanten(c, melds) === COMPLETE;
 
 /**
  * @typedef {{ type: "pung" | "chow", t: number }} Set  `t` is the lowest tile of the set.

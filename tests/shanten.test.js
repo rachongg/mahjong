@@ -1,11 +1,11 @@
 import { describe, it, expect } from "vitest";
-import { shanten, decompositions, shantenSevenPairs, shantenThirteenOrphans, COMPLETE } from "../src/core/shanten.js";
+import { shantenRegular, decompositions, shantenThirteenOrphans, COMPLETE } from "../src/core/shanten.js";
 import { counts } from "../src/core/tiles.js";
 import { parse } from "./helpers.js";
 
-const sh = (n, melds = 0) => shanten(counts(parse(n)), melds);
+const sh = (n, melds = 0) => shantenRegular(counts(parse(n)), melds);
 
-describe("shanten", () => {
+describe("shantenRegular", () => {
   it("recognises complete regular hands", () => {
     expect(sh("123m 456p 789s 111z 55z")).toBe(COMPLETE);
     expect(sh("111m 222m 333m 444m 55m")).toBe(COMPLETE);
@@ -22,18 +22,10 @@ describe("shanten", () => {
     expect(sh("456p 789s 111z 5z", 1)).toBe(0);
   });
 
-  it("recognises seven pairs and thirteen orphans", () => {
-    const sevenPairs = counts(parse("11m 33m 55p 77p 99s 11z 22z"));
-    expect(shantenSevenPairs(sevenPairs)).toBe(COMPLETE);
-    expect(shanten(sevenPairs, 0)).toBe(COMPLETE);
-
+  it("recognises thirteen orphans", () => {
     const orphans = counts(parse("19m 19p 19s 1234567z 1m"));
     expect(shantenThirteenOrphans(orphans)).toBe(COMPLETE);
-    expect(shanten(orphans, 0)).toBe(COMPLETE);
-  });
-
-  it("special hands do not count once a meld is declared", () => {
-    expect(shanten(counts(parse("11m 33m 55p 77p 99s 11z")), 1)).toBeGreaterThan(COMPLETE);
+    expect(shantenThirteenOrphans(counts(parse("19m 19p 19s 1234567z 2m")))).toBe(0);
   });
 });
 

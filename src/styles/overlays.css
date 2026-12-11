@@ -44,58 +44,17 @@
 }
 .res-hand {
   display: flex;
-  gap: 6px;
+  gap: 12px; /* room between the sets of a winning hand */
   flex-wrap: wrap;
   justify-content: center;
   align-items: flex-end;
 }
+#result .card {
+  max-width: 560px; /* room for all five groups of a winning hand on one line */
+}
 .res-hand .t {
   width: 26px;
   height: 35px;
-}
-.fans {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.fans li {
-  display: flex;
-  justify-content: space-between;
-  background: var(--bg);
-  border-radius: 10px;
-  padding: 6px 12px;
-  font-weight: 700;
-}
-.fans li b {
-  font-family: var(--font-display);
-}
-.fans li.total {
-  background: var(--r8);
-}
-.pay {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 6px;
-  width: 100%;
-}
-.pay div {
-  background: var(--bg);
-  border-radius: 10px;
-  padding: 6px 4px;
-  font-size: 13px;
-  font-weight: 800;
-  display: flex;
-  flex-direction: column;
-}
-.pay .up {
-  color: var(--green);
-}
-.pay .down {
-  color: var(--red);
 }
 .help-card {
   max-width: 500px;
@@ -139,4 +98,107 @@
 .suitrow .t {
   width: 22px;
   height: 29px;
+}
+
+/* "Play with friends" card */
+.online-card {
+  max-width: 400px;
+}
+.lobby-entry,
+.lobby-room {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: stretch;
+  width: 100%;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: left;
+  font-weight: 800;
+  font-size: 13px;
+  color: var(--muted);
+}
+.online-card input {
+  font: inherit;
+  font-weight: 800;
+  font-size: 17px;
+  color: var(--ink);
+  background: var(--bg);
+  border: 2px solid transparent;
+  border-radius: 12px;
+  padding: 10px 12px;
+  min-height: 46px;
+  width: 100%;
+}
+.online-card input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+.btn.big {
+  min-height: 54px;
+  font-size: 17px;
+}
+.field small {
+  font-weight: 700;
+}
+#codeInput {
+  text-transform: uppercase;
+  letter-spacing: 0.3em;
+  text-align: center;
+  font-size: 22px;
+}
+.room-code {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 46px;
+  letter-spacing: 0.18em;
+  line-height: 1;
+  padding-left: 0.18em; /* balance the trailing letter-spacing */
+  user-select: all;
+}
+#copyLinkBtn {
+  overflow-wrap: anywhere;
+}
+.seat-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: left;
+}
+.seat-list li {
+  background: var(--bg);
+  border-radius: 12px;
+  padding: 9px 12px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.seat-list li.cat {
+  color: var(--muted);
+}
+.seat-list .tag {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  background: var(--surface);
+  color: var(--muted);
+  border-radius: 999px;
+  padding: 1px 7px;
+}
+.lobby-hint {
+  font-size: 14px;
+}
+.lobby-error {
+  color: var(--red) !important;
+}
+.lobby-error:empty {
+  display: none;
 }

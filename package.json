@@ -2,12 +2,15 @@
   "name": "mahjong",
   "version": "1.0.0",
   "private": true,
-  "description": "A cozy four-player Hong Kong–style mahjong game in the browser, against three cat bots.",
+  "description": "A cozy four-player Hong Kong–style mahjong game in the browser, against cat bots or friends online.",
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:lan": "vite --host",
     "build": "vite build",
     "preview": "vite preview",
+    "start": "node server/index.js",
+    "play": "npm run build && npm start",
     "test": "vitest run",
     "test:watch": "vitest",
     "lint": "eslint .",
@@ -25,5 +28,8 @@
     "prettier": "^3.10.2",
     "vite": "^8.4.2",
     "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "ws": "^8.23.2"
   }
 }

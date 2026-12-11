@@ -22,7 +22,7 @@ body {
   padding: 12px max(16px, env(safe-area-inset-right, 0px)) 16px max(16px, env(safe-area-inset-left, 0px));
 }
 .wrap {
-  max-width: 980px;
+  max-width: 1280px;
   width: 100%;
   margin: 0 auto;
   display: flex;
@@ -30,7 +30,7 @@ body {
   gap: 10px;
 }
 
-/* Header: same title + stat chips as Catdoku */
+/* Header: title on the left, help and theme buttons on the right */
 header {
   display: flex;
   align-items: center;
@@ -54,32 +54,9 @@ h1 .icon {
   height: 1.04em;
   display: block;
 }
-.stats {
+.header-actions {
   display: flex;
   gap: 8px;
-}
-.stat {
-  background: var(--surface);
-  border-radius: 12px;
-  padding: 5px 12px;
-  min-width: 72px;
-  box-shadow: var(--shadow);
-  display: flex;
-  flex-direction: column;
-}
-.stat b {
-  font-family: var(--font-display);
-  font-size: 18px;
-  line-height: 1.15;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.stat span {
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--muted);
-  font-weight: 800;
 }
 .icon-btn {
   border: 0;
@@ -89,6 +66,7 @@ h1 .icon {
   box-shadow: var(--shadow);
   border-radius: 12px;
   width: 48px;
+  height: 48px;
   display: grid;
   place-items: center;
   padding: 0;
@@ -114,6 +92,31 @@ h1 .icon {
   }
 }
 
+/* Header chip naming the online room you're in; opens the room card. */
+.room-chip {
+  border: 0;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+  align-self: center;
+  border-radius: 999px;
+  padding: 6px 14px;
+  min-height: 36px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  box-shadow: var(--shadow);
+  letter-spacing: 0.02em;
+  touch-action: manipulation;
+}
+.room-chip.warn {
+  background: var(--surface);
+  color: var(--muted);
+}
+.room-chip:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
 .btn {
   border: 0;
   font: inherit;
@@ -135,6 +138,15 @@ h1 .icon {
   background: var(--accent);
   color: var(--accent-ink);
 }
+.btn.outline {
+  background: transparent;
+  color: var(--ink);
+  box-shadow: inset 0 0 0 2.5px var(--accent);
+}
+.btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
 .btn.win {
   background: var(--red);
   color: #fff;
@@ -154,19 +166,9 @@ h1 .icon {
 }
 
 @media (max-width: 560px) {
-  .stat {
-    min-width: 0;
-    padding: 4px 9px;
-  }
-  .stat b {
-    font-size: 15px;
-  }
-  .stat span {
-    font-size: 11px;
-    letter-spacing: 0.04em;
-  }
   .icon-btn {
     width: 42px;
+    height: 42px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

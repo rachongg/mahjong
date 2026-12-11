@@ -23,9 +23,23 @@
     <div class="wrap">
       <header>
         <h1><span class="icon" id="logoTile" aria-hidden="true"></span>Mahjong</h1>
-        <div class="stats">
-          <div class="stat"><b id="roundStat">East 1</b><span>Round</span></div>
-          <div class="stat"><b id="scoreStat">1,000</b><span>Your points</span></div>
+        <div class="header-actions">
+          <button type="button" class="room-chip" id="roomChip" hidden></button>
+          <button type="button" class="icon-btn" id="onlineBtn" aria-label="Play with friends">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.4"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <circle cx="9" cy="8" r="3.5" />
+              <path d="M2.5 20a6.5 6.5 0 0 1 13 0" />
+              <path d="M16 4.6a3.5 3.5 0 0 1 0 6.8" />
+              <path d="M18.5 14.2a6.5 6.5 0 0 1 3 5.8" />
+            </svg>
+          </button>
           <button type="button" class="icon-btn" id="helpBtn" aria-label="How to play">
             <svg
               viewBox="0 0 24 24"
@@ -71,7 +85,7 @@
         <div class="table" id="table">
           <section class="seat top" id="seat2" aria-label="Tofu, across from you"></section>
           <section class="seat left" id="seat3" aria-label="Biscuit, on your left"></section>
-          <div class="center" id="center"></div>
+          <div class="center" id="center" aria-label="Discarded tiles"></div>
           <section class="seat right" id="seat1" aria-label="Mochi, on your right"></section>
           <section class="seat bottom" id="seat0" aria-label="Your hand"></section>
         </div>
@@ -83,12 +97,60 @@
         <h2 id="resTitle"></h2>
         <p id="resSub"></p>
         <div class="res-hand" id="resHand"></div>
-        <ul class="fans" id="resFans"></ul>
-        <div class="pay" id="resPay"></div>
         <div class="row">
           <button type="button" class="btn" id="viewBtn">See the table</button>
           <button type="button" class="btn primary" id="nextBtn">Next hand</button>
         </div>
+      </div>
+    </div>
+
+    <div class="overlay" id="online" hidden>
+      <div class="card online-card" role="dialog" aria-modal="true" aria-labelledby="onlineTitle">
+        <h2 id="onlineTitle">Play with friends</h2>
+
+        <div class="lobby-entry" id="lobbyChoose">
+          <p>Everyone joins from their own device. Cats play any empty seats.</p>
+          <button type="button" class="btn primary big" id="chooseCreate">Create a room</button>
+          <button type="button" class="btn big" id="chooseJoin">Join a room</button>
+        </div>
+
+        <form class="lobby-entry" id="lobbyForm" hidden>
+          <label class="field">
+            <span>Your name</span>
+            <input id="nameInput" maxlength="12" autocomplete="nickname" spellcheck="false" />
+          </label>
+          <label class="field" id="codeField">
+            <span>Room code</span>
+            <input
+              id="codeInput"
+              maxlength="4"
+              placeholder="ABCD"
+              autocomplete="off"
+              autocapitalize="characters"
+              spellcheck="false"
+            />
+            <small>Ask the friend who made the room for its 4-letter code.</small>
+          </label>
+          <div class="row">
+            <button type="button" class="btn" id="backBtn">Back</button>
+            <button type="submit" class="btn primary" id="goBtn">Create room</button>
+          </div>
+        </form>
+
+        <div class="lobby-room" id="lobbyRoom" hidden>
+          <p>Room code</p>
+          <div class="room-code" id="roomCode"></div>
+          <button type="button" class="btn" id="copyLinkBtn">Copy invite link</button>
+          <ul class="seat-list" id="seatList"></ul>
+          <p class="lobby-hint" id="lobbyHint"></p>
+          <div class="row">
+            <button type="button" class="btn" id="leaveBtn">Leave room</button>
+            <button type="button" class="btn primary" id="startBtn">Start game</button>
+          </div>
+        </div>
+
+        <p class="lobby-error" id="lobbyError" role="alert"></p>
+        <button type="button" class="btn" id="onlineClose">Close</button>
       </div>
     </div>
 
@@ -100,7 +162,8 @@
             <b>Make 4 sets and a pair</b
             ><small
               >A set is a Pung (three of a kind) or a Chow (three in a row in one suit). A Kong is four of a kind and
-              counts as one set.</small
+              counts as one set: when you get the fourth tile it's shown straight away, and you draw an extra
+              tile.</small
             >
           </li>
           <li>
@@ -119,7 +182,7 @@
             <b>Draw one, discard one</b
             ><small
               >Play passes counterclockwise: you, then Mochi on your right, Tofu across, Biscuit on your left. Tap a
-              tile to lift it, tap it again to discard.</small
+              tile to lift it, tap it again to discard. Drag tiles to rearrange your hand.</small
             >
           </li>
           <li>
@@ -130,19 +193,17 @@
             >
           </li>
           <li>
-            <b>Win</b
-            ><small
-              >Draw your winning tile yourself and everyone pays you, or win on a discard and that player pays double.
-              Seven pairs and Thirteen orphans (one of every 1, 9 and honor, plus a pair) also win.</small
+            <b>Winning hands</b>
+            <small
+              ><b>One suit:</b> if your hand has any Chow, every tile in it (sets and pair) must be the same suit. Winds
+              and dragons are special and go with any suit: a Pung of one, or the pair, is fine.</small
             >
-          </li>
-          <li>
-            <b>Points (fan)</b
-            ><small
-              >Self-drawn 1 · Concealed hand 1 · All chows 1 · Dragon, seat-wind or round-wind pung 1 each · All pungs 3
-              · Half flush (one suit + honors) 3 · Small three dragons 3 · Seven pairs 4 · Full flush 7 · Big three
-              dragons 8 · All honors 10 · Thirteen orphans 13. A hand is worth 4 × 2<sup>fan</sup> points.</small
+            <small><b>All Pungs:</b> four Pungs or Kongs plus a pair, in any suits or honors.</small>
+            <small
+              ><b>191919:</b> a 1 and a 9 of each suit, every wind and dragon, plus one more tile matching any of
+              them.</small
             >
+            <small>Draw your winning tile yourself, or win on anyone's discard.</small>
           </li>
         </ul>
         <div class="row">

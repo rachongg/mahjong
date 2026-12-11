@@ -1,20 +1,38 @@
-import { Game } from "./game/Game.js";
-import { render } from "./ui/render.js";
+import { createApp } from "./client/app.js";
+import { createLocalTable } from "./client/tables.js";
+import { createView } from "./ui/render.js";
 import { showResult, renderStaticArt, openOverlay, closeOverlay } from "./ui/overlays.js";
 import { bindInput } from "./ui/input.js";
+import { enableHandDrag } from "./ui/drag.js";
+import { initLobby } from "./ui/lobby.js";
 import { storage } from "./ui/storage.js";
+import { fitPile } from "./ui/pileLayout.js";
 
 const SEEN_KEY = "mahjong-seen";
 
-const game = new Game();
-game.on("change", () => render(game));
-game.on("handstart", () => closeOverlay("result"));
-game.on("result", () => showResult(game));
+const app = createApp();
+const view = createView(app);
+app.on("change", view.update);
+app.on("handstart", () => closeOverlay("result"));
+app.on("result", () => showResult(app.state));
+
+/** A fresh game against the cats on this device. */
+function playLocal() {
+  const table = createLocalTable(app.emit);
+  app.use(table);
+  table.newGame();
+}
 
 renderStaticArt();
-bindInput(game);
+bindInput(app, { newGame: playLocal });
+enableHandDrag(app, view);
+// The pile's tile size depends on the space available, so refit when that changes.
+window.addEventListener("resize", fitPile);
+document.fonts?.ready.then(fitPile);
+
+playLocal();
+initLobby(app, { playLocal });
 
 const firstVisit = !storage.get(SEEN_KEY);
 storage.set(SEEN_KEY, "1");
-game.newGame();
-if (firstVisit) openOverlay("help");
+if (firstVisit && document.querySelector(".overlay:not([hidden])") == null) openOverlay("help");

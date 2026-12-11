@@ -139,17 +139,19 @@ const BAMBOO = {
 };
 const txt = (x, y, s, cls, ch) =>
   `<text x="${x}" y="${y}" font-size="${s}" text-anchor="middle" dominant-baseline="central" class="${cls}">${ch}</text>`;
+/** Small index label in a tile's top corner: numbers top-left, honor letters top-right. */
+const cornerLeft = (label) => `<text x="5" y="15" font-size="14" class="lat f-k" opacity=".75">${label}</text>`;
+const cornerRight = (label) =>
+  `<text x="55" y="15" font-size="14" text-anchor="end" class="lat f-k" opacity=".75">${label}</text>`;
+/** Shrink pip/stick art to 80% and nudge it down so it clears the corner label. */
+const roomForCorner = (art) => `<g transform="translate(6 13.5) scale(.8)">${art}</g>`;
+
 function faceArt(t) {
-  if (t < 9)
-    return (
-      txt(30, 23, 25, "cjk f-k", NUMS[t]) +
-      txt(30, 52, 27, "cjk f-r", "萬") +
-      `<text x="6" y="11" font-size="10" class="lat f-k" opacity=".55">${t + 1}</text>`
-    );
+  if (t < 9) return txt(30, 23, 25, "cjk f-k", NUMS[t]) + txt(30, 52, 27, "cjk f-r", "萬") + cornerLeft(t + 1);
   if (t < 18) {
     const n = t - 8;
-    if (n === 1) return pip(30, 37, 19, "b") + `<circle cx="30" cy="37" r="4" class="f-r"/>`;
-    return DOTS[n].map(([x, y, r, c]) => pip(x, y, r, c)).join("");
+    if (n === 1) return pip(30, 37, 19, "b") + `<circle cx="30" cy="37" r="4" class="f-r"/>` + cornerLeft(1);
+    return roomForCorner(DOTS[n].map(([x, y, r, c]) => pip(x, y, r, c)).join("")) + cornerLeft(n);
   }
   if (t < 27) {
     const n = t - 17;
@@ -161,24 +163,22 @@ function faceArt(t) {
         `<circle cx="30" cy="35" r="15.5" class="f-g"/>` +
         `<circle cx="24" cy="33" r="2.4" class="f-w"/><circle cx="36" cy="33" r="2.4" class="f-w"/>` +
         `<path d="M27.6 39 h4.8 l-2.4 2.8z" class="f-r"/>` +
-        `<text x="6" y="11" font-size="10" class="lat f-k" opacity=".55">1</text>`
+        cornerLeft(1)
       );
-    return BAMBOO[n].map(([x, y, h, c, w]) => stick(x, y, h, c, w)).join("");
+    return roomForCorner(BAMBOO[n].map(([x, y, h, c, w]) => stick(x, y, h, c, w)).join("")) + cornerLeft(n);
   }
-  if (t < 31)
-    return (
-      txt(30, 40, 36, "cjk f-k", WINDS[t - 27]) +
-      `<text x="54" y="11" font-size="10" text-anchor="end" class="lat f-k" opacity=".55">${"ESWN"[t - 27]}</text>`
-    );
-  if (t === 31) return txt(30, 38, 40, "cjk f-r", "中");
-  if (t === 32) return txt(30, 38, 36, "cjk f-g", "發");
+  if (t < 31) return txt(30, 40, 36, "cjk f-k", WINDS[t - 27]) + cornerRight("ESWN"[t - 27]);
+  // C for Chung (中, red dragon), F for Fa (發, green dragon).
+  if (t === 31) return txt(30, 40, 36, "cjk f-r", "中") + cornerRight("C");
+  if (t === 32) return txt(30, 40, 34, "cjk f-g", "發") + cornerRight("F");
   return `<rect x="12" y="11" width="36" height="52" rx="6" class="s-b" stroke-width="4"/><rect x="18" y="17" width="24" height="40" rx="3" class="s-b" stroke-width="1.6"/>`;
 }
 
 const BACK_ART =
-  `<rect x="1" y="1" width="58" height="78" rx="8" class="back"/>` +
-  `<rect x="7" y="7" width="46" height="62" rx="6" class="back-in"/>` +
-  `<g class="paw"><ellipse cx="30" cy="44" rx="9" ry="7.5"/><circle cx="19.5" cy="33" r="3.6"/><circle cx="26" cy="27.5" r="3.6"/><circle cx="34" cy="27.5" r="3.6"/><circle cx="40.5" cy="33" r="3.6"/></g>`;
+  `<rect x="1" y="9" width="58" height="70" rx="8" class="edge-dark"/>` +
+  `<rect x="1" y="1" width="58" height="72" rx="8" class="back"/>` +
+  `<rect x="7" y="7" width="46" height="58" rx="6" class="back-in"/>` +
+  `<g class="paw" transform="translate(0 -3)"><ellipse cx="30" cy="44" rx="9" ry="7.5"/><circle cx="19.5" cy="33" r="3.6"/><circle cx="26" cy="27.5" r="3.6"/><circle cx="34" cy="27.5" r="3.6"/><circle cx="40.5" cy="33" r="3.6"/></g>`;
 
 /** Rotation in degrees → [viewBox, transform]. */
 const ROTATIONS = {
@@ -190,6 +190,9 @@ const ROTATIONS = {
 
 const svgCache = new Map();
 
+/** The face art is drawn for a 73-unit-tall face; the thicker edge leaves 69. */
+const FACE_SCALE = 69 / 73;
+
 /**
  * @param {number} t tile type, or FACE_DOWN
  * @param {0 | 90 | 180 | 270} [rot]
@@ -200,8 +203,12 @@ export function tileSVG(t, rot = 0) {
   const inner =
     t === FACE_DOWN
       ? BACK_ART
-      : `<rect x="1" y="4" width="58" height="75" rx="8" class="edge"/><rect x="1" y="1" width="58" height="73" rx="8" class="face"/>` +
-        faceArt(t);
+      : // A tile stands on the table: its face, then two bands of side edge below it (the lower one
+        // in shadow), so it reads as a solid block rather than a flat picture.
+        `<rect x="1" y="9" width="58" height="70" rx="8" class="edge-dark"/>` +
+        `<rect x="1" y="5" width="58" height="70" rx="8" class="edge"/>` +
+        `<rect x="1" y="1" width="58" height="69" rx="8" class="face"/>` +
+        `<g transform="scale(1 ${FACE_SCALE})">${faceArt(t)}</g>`;
   const [vb, tr] = ROTATIONS[rot];
   const s = `<svg viewBox="${vb}" aria-hidden="true"><g transform="${tr}">${inner}</g></svg>`;
   svgCache.set(key, s);
