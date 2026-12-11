@@ -8,7 +8,7 @@
      Each is the smaller of a width share and a height share. The height share is what's left of the
      screen after the fixed parts (header, name tags, status bar, spacing: about 330px), split so the
      side players' 13-tile columns plus your hand always fit without scrolling. */
-  --s: clamp(8px, min(3.4cqw, (100dvh - 365px) / 20), 40px);
+  --s: clamp(8px, min(3.8cqw, (100dvh - 350px) / 18.6), 44px);
   --sh: calc(var(--s) * 4 / 3);
   /* --d: tiles in the discard pile, larger than the other table tiles so they're easy to read. */
   --d: calc(var(--s) * 1.75);
@@ -19,10 +19,6 @@
   --pile-cols: 15;
   --pile-reserve: 264px;
   position: relative;
-  background: radial-gradient(circle at 50% 45%, transparent 55%, var(--felt-line) 100%), var(--felt);
-  border: 6px solid var(--frame);
-  border-radius: 28px;
-  box-shadow: var(--shadow);
   padding: 14px 14px 20px; /* extra at the bottom for the turn ring around your hand */
   display: grid;
   gap: 10px 8px;
@@ -31,6 +27,79 @@
   align-items: center;
   user-select: none;
   -webkit-user-select: none;
+}
+
+/* Tiles left to draw, in the top-left corner (empty on every screen size). */
+.wall-count {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 13px 6px 9px;
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.wall-count b {
+  color: var(--ink);
+  font-weight: 800;
+}
+.wall-count svg {
+  width: 18px;
+  height: 24px;
+}
+.wall-count.low b {
+  color: var(--red);
+}
+.wall-count:empty {
+  display: none;
+}
+
+/* Other players' claimed sets: tap one to see it up close. */
+.meld.zoomable {
+  cursor: zoom-in;
+  border-radius: 4px;
+}
+.meld.zoomable:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.meld-zoom {
+  position: fixed;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 12px 12px;
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 0 10px 30px rgba(40, 30, 50, 0.3);
+  cursor: zoom-out;
+}
+.meld-zoom-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.meld-zoom-title b {
+  color: var(--ink);
+}
+.meld-zoom-tiles {
+  display: flex;
+  gap: 3px;
+}
+.meld-zoom .t {
+  width: 52px;
+  height: 69px;
 }
 
 /* seats */
@@ -55,6 +124,38 @@
   grid-area: right;
   flex-direction: column;
   justify-self: end;
+}
+/* The side players' name tags sit up in the corners beside the top player, so the middle of the
+   table is all tiles: their columns (and so everyone's tiles) can be bigger. */
+.seat.left,
+.seat.right {
+  position: relative;
+}
+.seat.left > .plate,
+.seat.right > .plate {
+  position: absolute;
+  bottom: calc(100% + 8px);
+}
+.seat.left > .plate {
+  left: 0;
+}
+.seat.right > .plate {
+  right: 0;
+}
+/* Their "Pung!" shows beside the name tag, toward the middle. */
+.seat.left .callout,
+.seat.right .callout {
+  bottom: auto;
+  top: 50%;
+  transform: translateY(-50%);
+  animation-name: pop-side;
+}
+.seat.left .callout {
+  left: calc(100% + 6px);
+}
+.seat.right .callout {
+  left: auto;
+  right: calc(100% + 6px);
 }
 .seat.bottom {
   grid-area: bottom;
@@ -216,6 +317,14 @@
   border-radius: 18px;
 }
 
+@keyframes pop-side {
+  from {
+    transform: translateY(-50%) scale(0.4);
+  }
+  to {
+    transform: translateY(-50%) scale(1);
+  }
+}
 @keyframes pop {
   from {
     transform: translateX(-50%) scale(0.4);
@@ -228,27 +337,70 @@
 /* Narrow tables: plates on the sides stack, names hide. */
 @container (max-width: 640px) {
   .table {
-    border-width: 4px;
-    border-radius: 20px;
-    padding: 8px 8px 22px; /* room for the Sort tab under your hand */
+    padding: 8px 0 12px;
     gap: 8px 4px;
   }
   .seat {
     --ring: 7px;
   }
+  .wall-count {
+    top: 8px;
+    left: 0; /* in line with the name tags on the left edge */
+  }
   /* A full 14-tile hand plus its turn ring must fit the width of a phone. */
   .table {
-    --s: clamp(10px, min(4.6cqw, (100dvh - 330px) / 17), 36px);
-    --h: clamp(16px, min((100cqw - 90px) / 14.4, (100dvh - 330px) / 7), 80px);
+    --s: clamp(10px, min(5.2cqw, (100dvh - 310px) / 18), 40px);
+    /* Phones: your hand stands in two rows of 7, so the tiles can be twice as big. The width is
+       7 tiles plus the drawn one beside the rack; the height is two rows. */
+    /* Phones: your hand stands in two rows of 7 using the whole width (the drawn tile waits just
+       above the rack's right end), so the tiles can be big; the height share is the two rows. */
+    --h: clamp(16px, min((100cqw - 34px) / 7.2, (100dvh - 340px) / 9), 80px);
     --d: calc(var(--s) * 1.6);
     --pile-cols: 8;
     --pile-reserve: 120px;
   }
-  .rack {
-    gap: 1px;
+  .seat .rack {
+    --gap: 2px;
+    gap: 4px var(--gap);
+    flex-wrap: wrap;
+    width: calc(var(--h) * 7 + var(--gap) * 6 + var(--rack-pad) * 2 + 1px); /* +1px: rounding */
+  }
+  /* Name tag (and Sort) on the left, the status taking the rest of the row. */
+  .seat .mine-top {
+    contain: inline-size; /* as wide as your hand, never wider, so the drawn tile lines up */
+    grid-template-columns: auto minmax(0, 1fr);
+    /* A fixed-height row: a long claim prompt grows upward over the felt instead of making the
+       table taller. */
+    grid-template-rows: 74px;
+    align-items: end;
+  }
+  .seat .me-tag {
+    align-self: center;
+  }
+  .seat .bar:has(.btn) {
+    position: relative;
+    z-index: 3;
+    border-radius: 16px;
+    padding: 6px;
+    background: color-mix(in srgb, var(--surface) 88%, transparent);
+    box-shadow: var(--shadow);
+  }
+  .seat .hand {
+    position: relative;
+  }
+  .seat .htile.drawn,
+  .seat .drawn-slot {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + var(--ring) + 6px);
+    margin: 0;
+  }
+  /* Keep the status text clear of the drawn tile above the rack. */
+  .seat .bar {
+    margin-right: calc(var(--h) + 12px);
   }
   /* Room for two lines (a claim prompt wraps here), so the table doesn't grow when one appears. */
-  .bar {
+  .seat .bar {
     min-height: 74px;
   }
   .seat.left .plate,

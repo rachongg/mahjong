@@ -14,23 +14,35 @@ const DRAG_THRESHOLD = 6; // px before a press becomes a drag
 export function enableHandDrag(app, view) {
   const seat = $("seat0");
   /** @type {null | { id: number, el: HTMLElement, from: number, tile: number, x0: number, y0: number,
-   *   active: boolean, tiles: HTMLElement[], centers: number[], step: number }} */
+   *   active: boolean, tiles: HTMLElement[], slots: {x: number, y: number}[], fixed: number }} */
   let drag = null;
   let suppressClick = false;
 
-  /** Where the dragged tile would land if dropped at viewport x. */
-  const targetIndex = (x) => drag.centers.filter((c, k) => k !== drag.from && c < x).length;
+  /**
+   * Where the dragged tile would land if dropped at viewport (x, y): the nearest tile spot. Spots
+   * are where the tiles stand now, so this works for one row or two (phones) and the drawn tile.
+   */
+  function targetIndex(x, y) {
+    let best = drag.from;
+    let bestD = Infinity;
+    drag.slots.forEach((c, k) => {
+      if (k === drag.fixed) return; // the drawn tile's spot: rack tiles stay in the rack
+      const d = Math.hypot(c.x - x, (c.y - y) * 1.5); // rows count a bit more than columns
+      if (d < bestD) ((best = k), (bestD = d));
+    });
+    return best;
+  }
 
   function start() {
     const hand = $("hand");
     drag.active = true;
     drag.tiles = [...hand.querySelectorAll(".htile")];
-    drag.centers = drag.tiles.map((t) => {
+    const drawnAt = drag.tiles.findIndex((t) => t.classList.contains("drawn"));
+    drag.fixed = drawnAt >= 0 && drawnAt !== drag.from ? drawnAt : -1;
+    drag.slots = drag.tiles.map((t) => {
       const r = t.getBoundingClientRect();
-      return r.left + r.width / 2;
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
     });
-    const row = hand.querySelector(".rack") ?? hand;
-    drag.step = drag.el.getBoundingClientRect().width + (parseFloat(getComputedStyle(row).columnGap) || 0);
     view.hold();
     hand.classList.add("dragging");
     drag.el.classList.add("dragged");
@@ -39,14 +51,18 @@ export function enableHandDrag(app, view) {
 
   function move(e) {
     const dx = e.clientX - drag.x0;
-    drag.el.style.transform = `translate(${dx}px, -12%)`;
-    const to = targetIndex(e.clientX);
+    const dy = e.clientY - drag.y0;
+    drag.el.style.transform = `translate(${dx}px, calc(${dy}px - 12%))`;
+    const to = targetIndex(e.clientX, e.clientY);
+    // The tiles between where it was and where it'll go each slide one spot over.
     drag.tiles.forEach((tile, k) => {
       if (k === drag.from) return;
-      let shift = 0;
-      if (drag.from < to && k > drag.from && k <= to) shift = -drag.step;
-      if (drag.from > to && k >= to && k < drag.from) shift = drag.step;
-      tile.style.transform = shift ? `translateX(${shift}px)` : "";
+      let next = k;
+      if (drag.from < to && k > drag.from && k <= to) next = k - 1;
+      if (drag.from > to && k >= to && k < drag.from) next = k + 1;
+      const a = drag.slots[k];
+      const b = drag.slots[next];
+      tile.style.transform = next !== k ? `translate(${b.x - a.x}px, ${b.y - a.y}px)` : "";
     });
   }
 
@@ -56,7 +72,7 @@ export function enableHandDrag(app, view) {
       return;
     }
     const { from, tile, tiles, el } = drag;
-    const to = targetIndex(e.clientX);
+    const to = targetIndex(e.clientX, e.clientY);
     drag = null;
     suppressClick = true; // the pointerup of a drag must not also count as a tap
     tiles.forEach((t) => (t.style.transform = ""));

@@ -55,7 +55,12 @@ export class Game {
     this.dealer = 0;
     this.turn = 0;
     this.phase = Phase.IDLE;
-    /** @type {SeatTile | null} the tile just drawn by `turn` */ this.drawn = null;
+    /**
+     * The tile just drawn by `turn`. It stands beside the rack until played, unless the player
+     * drags it into the rack themselves (`placed`).
+     * @type {(SeatTile & { placed?: boolean }) | null}
+     */
+    this.drawn = null;
     /** @type {SeatTile | null} the latest discard, claimable */ this.last = null;
     /** @type {(ClaimOptions | null)[] | null} what each seat may do with the last discard */
     this.pending = null;
@@ -112,22 +117,22 @@ export class Game {
 
   /**
    * Seat `p`'s hand as displayed. Sorted by default, or in the order the player arranged it.
-   * Tiles that aren't part of the arrangement yet (like a fresh draw) go at the end, and the
-   * just-drawn tile is reported as `drawnIdx` so it can be shown slightly apart.
+   * The just-drawn tile stays apart, last, reported as `drawnIdx`, until it's played or the
+   * player drags it into the rack; rearranging the other tiles never pulls it in.
    */
   handView(p) {
     const seat = this.seats[p];
     const h = seat.hand.slice();
     let drawn = null;
-    if (this.drawn && this.drawn.seat === p) {
+    if (this.drawn && this.drawn.seat === p && !this.drawn.placed) {
       removeTile(h, this.drawn.tile);
       drawn = this.drawn.tile;
     }
 
     let list;
     if (seat.order) {
-      // Keep the arranged tiles that are still in hand, in the player's order.
-      const remaining = counts(seat.hand);
+      // Keep the arranged tiles that are still in the rack, in the player's order; new ones after.
+      const remaining = counts(h);
       list = [];
       for (const t of seat.order) {
         if (remaining[t] > 0) {
@@ -135,19 +140,12 @@ export class Game {
           remaining[t]--;
         }
       }
-      const leftover = [];
       remaining.forEach((n, t) => {
-        for (let k = 0; k < n; k++) leftover.push(t);
+        for (let k = 0; k < n; k++) list.push(t);
       });
-      // The fresh draw, if it isn't arranged yet, goes last; anything else new goes before it.
-      const drawnIsNew = drawn != null && leftover.includes(drawn);
-      if (drawnIsNew) removeTile(leftover, drawn);
-      list.push(...leftover);
-      if (drawnIsNew) list.push(drawn);
-      return { list, drawnIdx: drawnIsNew ? list.length - 1 : -1 };
+    } else {
+      list = h.sort(byTile);
     }
-
-    list = h.sort(byTile);
     if (drawn != null) list.push(drawn);
     return { list, drawnIdx: drawn != null ? list.length - 1 : -1 };
   }
@@ -305,7 +303,7 @@ export class Game {
     if (!this.wall.length) return this.exhaustiveDraw();
     const t = fromBack ? this.wall.pop() : this.wall.shift();
     this.seats[p].hand.push(t);
-    this.drawn = { seat: p, tile: t };
+    this.drawn = { seat: p, tile: t, placed: false };
     this.turn = p;
     this.phase = Phase.DISCARD;
     this.seats[p].sel = -1;
@@ -514,12 +512,18 @@ export class Game {
    */
   moveTile(p, from, to, expected) {
     const s = this.seats[p];
-    const { list } = this.handView(p);
-    if (from === to || !(from >= 0 && from < list.length) || !(to >= 0 && to < list.length)) return;
+    const { list, drawnIdx } = this.handView(p);
+    if (!(from >= 0 && from < list.length) || !(to >= 0 && to < list.length)) return;
     if (expected != null && list[from] !== expected) return;
+    // Rack tiles move within the rack; the drawn tile stays beside it unless it's the one moved.
+    if (drawnIdx >= 0 && from !== drawnIdx) to = Math.min(to, drawnIdx - 1);
+    if (from === to) return;
     const lifted = s.sel >= 0 ? list[s.sel] : null;
     const [t] = list.splice(from, 1);
     list.splice(to, 0, t);
+    if (drawnIdx >= 0 && from === drawnIdx)
+      this.drawn.placed = true; // dragged into the rack
+    else if (drawnIdx >= 0) list.pop(); // the order is the rack's; the drawn tile isn't in it
     s.order = list;
     // Keep the same tile lifted after the move.
     if (lifted != null) s.sel = s.sel === from ? to : this.handView(p).list.indexOf(lifted);

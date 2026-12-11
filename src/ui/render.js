@@ -14,6 +14,10 @@ export const SEAT_ROTATION = [0, 270, 180, 90];
 const SPOT_NAMES = ["", "on your right", "across from you", "on your left"];
 const AVATAR_SRC = "cat.png";
 
+/** A seat's cat avatar, in that seat's color (the same at the table and in the lobby). */
+export const avatarHTML = (seat) =>
+  `<span class="ava" style="background:${AVATAR_COLORS[seat]}"><img src="${AVATAR_SRC}" alt=""></span>`;
+
 /** Where seat `i` is drawn: 0 bottom (you), 1 right, 2 across, 3 left. */
 const spot = (state, i) => (i - state.me + SEATS) % SEATS;
 const nameOf = (state, i) => (i === state.me && !state.seats[i].away ? "You" : esc(state.seats[i].name));
@@ -29,14 +33,20 @@ function plate(state, i) {
       : "";
   const away = s.away ? `<span class="away" title="A cat is playing until they're back">away</span>` : "";
   return `<div class="plate${active ? " active" : ""}${s.away ? " is-away" : ""}">${call}
-    <span class="ava" style="background:${AVATAR_COLORS[i]}"><img src="${AVATAR_SRC}" alt=""></span>
+    ${avatarHTML(i)}
     <span class="pn">${esc(s.name)}</span>${away}</div>`;
 }
 
-/** A meld; concealed kongs show their outer two tiles face down. */
-export function meldHTML(m, rot) {
-  const tiles = m.tiles.map((t, k) => tileEl(m.concealed && (k === 0 || k === 3) ? FACE_DOWN : t, rot));
-  return `<span class="meld" title="${m.type}">${tiles.join("")}</span>`;
+/**
+ * A meld; concealed kongs show their outer two tiles face down. `owner` (another player's name)
+ * makes it tappable to see it up close (meldZoom.js).
+ */
+export function meldHTML(m, rot, owner = "") {
+  const shown = m.tiles.map((t, k) => (m.concealed && (k === 0 || k === 3) ? FACE_DOWN : t));
+  const tiles = shown.map((t) => tileEl(t, rot)).join("");
+  if (!owner) return `<span class="meld" title="${m.type}">${tiles}</span>`;
+  const label = `${owner}'s ${m.type}: tap to see it up close`;
+  return `<span class="meld zoomable" role="button" tabindex="0" aria-label="${esc(label)}" data-tiles="${shown.join(" ")}" data-type="${m.type}" data-owner="${esc(owner)}">${tiles}</span>`;
 }
 
 function renderOpponent(state, i) {
@@ -45,7 +55,7 @@ function renderOpponent(state, i) {
   const rot = SEAT_ROTATION[at];
   const hand = state.reveal ? sortedTiles(s.tiles) : s.tiles;
   const tiles = hand.map((t) => tileEl(t, rot)).join("");
-  const melds = s.melds.map((m) => meldHTML(m, rot)).join("");
+  const melds = s.melds.map((m) => meldHTML(m, rot, s.name)).join("");
   const el = $("seat" + at);
   el.setAttribute("aria-label", `${s.name}, ${SPOT_NAMES[at]}`);
   el.innerHTML =
@@ -92,8 +102,8 @@ function renderHuman(state) {
   const sort =
     state.hand.arranged && state.phase !== Phase.OVER ? button("sort", "Sort tiles", { cls: "sort-btn" }) : "";
   $("seat0").innerHTML =
-    `<div class="mine-top">${plate(state, state.me)}<div class="bar" id="bar" aria-live="polite">${barHTML(state)}</div></div>
-     <div class="mine"><div class="hand${live ? " live" : ""}" id="hand">${sort}${hand}</div>${melds ? `<div class="mymelds">${melds}</div>` : ""}</div>`;
+    `<div class="mine-top"><div class="me-tag">${plate(state, state.me)}${sort}</div><div class="bar" id="bar" aria-live="polite">${barHTML(state)}</div></div>
+     <div class="mine"><div class="hand${live ? " live" : ""}" id="hand">${hand}</div>${melds ? `<div class="mymelds">${melds}</div>` : ""}</div>`;
 
   if (refocus != null) {
     const n = Math.min(refocus, list.length - 1);
@@ -263,8 +273,18 @@ export function render(state) {
   for (let i = 0; i < SEATS; i++) if (i !== state.me) renderOpponent(state, i);
   renderCenter(state);
   renderHuman(state);
+  renderWallCount(state);
   fitPile();
   if (from) animateThrow(from);
+}
+
+/** How many tiles are left to draw, in the table's top-left corner. */
+function renderWallCount(state) {
+  const n = state.wall ?? 0;
+  const el = $("wallCount");
+  el.innerHTML = `${tileSVG(FACE_DOWN)}<span><b>${n}</b> left</span>`;
+  el.title = `${n} ${n === 1 ? "tile" : "tiles"} left to draw`;
+  el.classList.toggle("low", n > 0 && n <= 10);
 }
 
 /**

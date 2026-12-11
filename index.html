@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Mahjong</title>
+    <title>Meowjong</title>
     <link rel="icon" type="image/svg+xml" href="favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -23,7 +23,7 @@
   <body>
     <div class="wrap">
       <header>
-        <h1><span class="icon" id="logoTile" aria-hidden="true"></span>Mahjong</h1>
+        <h1><span class="icon" id="logoTile" aria-hidden="true"></span>Meowjong</h1>
         <div class="header-actions">
           <button type="button" class="room-chip" id="roomChip" hidden></button>
           <button type="button" class="icon-btn" id="onlineBtn" aria-label="Play with friends">
@@ -84,6 +84,7 @@
 
       <div class="table-wrap">
         <div class="table" id="table">
+          <div class="wall-count" id="wallCount" aria-live="off"></div>
           <section class="seat top" id="seat2" aria-label="Tofu, across from you"></section>
           <section class="seat left" id="seat3" aria-label="Biscuit, on your left"></section>
           <div class="center" id="center" aria-label="Discarded tiles"></div>
@@ -92,6 +93,8 @@
         </div>
       </div>
     </div>
+
+    <div class="toast" id="toast" role="status" hidden></div>
 
     <div class="overlay" id="result" hidden>
       <div class="card" role="dialog" aria-modal="true" aria-labelledby="resTitle">

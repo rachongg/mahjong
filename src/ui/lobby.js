@@ -9,6 +9,8 @@ import { openOverlay, closeOverlay } from "./overlays.js";
 import { Connection } from "../net/connection.js";
 import { createOnlineTable } from "../client/tables.js";
 import { SEATS } from "../game/config.js";
+import { avatarHTML } from "./render.js";
+import { showToast } from "./overlays.js";
 
 const NAME_KEY = "mahjong-name";
 /** The room this tab is in, so a reload takes you back to your seat. */
@@ -84,11 +86,11 @@ export function initLobby(app, { playLocal }) {
     const host = lobby.host === mySeat;
     $("seatList").innerHTML = Array.from({ length: SEATS }, (_, s) => {
       const p = lobby.players.find((q) => q.seat === s);
-      if (!p) return `<li class="cat">A cat will play here</li>`;
+      if (!p) return `<li class="cat">${avatarHTML(s)}A cat will play here</li>`;
       const tags = [s === mySeat ? "you" : "", s === lobby.host ? "host" : "", p.connected ? "" : "away"].filter(
         Boolean,
       );
-      return `<li><b>${esc(p.name)}</b>${tags.map((t) => `<span class="tag">${t}</span>`).join("")}</li>`;
+      return `<li>${avatarHTML(s)}<b>${esc(p.name)}</b>${tags.map((t) => `<span class="tag">${t}</span>`).join("")}</li>`;
     }).join("");
 
     const startBtn = $("startBtn");
@@ -99,6 +101,8 @@ export function initLobby(app, { playLocal }) {
         ? "Share the code or the link. Start whenever you're ready; cats fill the empty seats."
         : "Waiting for the host to start the game…";
     $("onlineClose").textContent = lobby.started ? "Back to the game" : "Close";
+    // The host leaving ends the room for everyone, so say so on the button.
+    $("leaveBtn").textContent = host ? (lobby.started ? "End game for everyone" : "Close room") : "Leave room";
   }
 
   const setError = (msg = "") => ($("lobbyError").textContent = msg);
@@ -138,6 +142,14 @@ export function initLobby(app, { playLocal }) {
         break;
       case "event":
         table?.event(msg.name);
+        break;
+      case "closed":
+        // The host left: back to the normal page, playing the cats on this device.
+        backToLocal();
+        step = "choose";
+        closeOverlay("online");
+        closeOverlay("result");
+        showToast(msg.message);
         break;
       case "error":
         setError(msg.message);

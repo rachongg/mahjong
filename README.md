@@ -1,4 +1,4 @@
-# Mahjong
+# Meowjong
 
 A cozy four-player Hong Kong–style mahjong game in the browser. Play against three cat bots (Mochi, Tofu and Biscuit), or with friends online: each person joins a room from their own device, and cats fill any empty seats.
 

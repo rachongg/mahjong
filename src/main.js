@@ -4,6 +4,7 @@ import { createView } from "./ui/render.js";
 import { showResult, renderStaticArt, openOverlay, closeOverlay } from "./ui/overlays.js";
 import { bindInput } from "./ui/input.js";
 import { enableHandDrag } from "./ui/drag.js";
+import { enableMeldZoom } from "./ui/meldZoom.js";
 import { initLobby } from "./ui/lobby.js";
 import { storage } from "./ui/storage.js";
 import { fitPile } from "./ui/pileLayout.js";
@@ -26,6 +27,7 @@ function playLocal() {
 renderStaticArt();
 bindInput(app, { newGame: playLocal });
 enableHandDrag(app, view);
+enableMeldZoom();
 // The pile's tile size depends on the space available, so refit when that changes.
 window.addEventListener("resize", fitPile);
 document.fonts?.ready.then(fitPile);

@@ -60,7 +60,7 @@ const server = createServer((req, res) => {
 attachMultiplayer(server);
 
 server.listen(PORT, HOST, () => {
-  console.log(`Mahjong is running at http://localhost:${PORT}`);
+  console.log(`Meowjong is running at http://localhost:${PORT}`);
   const lan = Object.values(networkInterfaces())
     .flat()
     .filter((a) => a && a.family === "IPv4" && !a.internal);

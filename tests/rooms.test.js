@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach } from "vitest";
 import { createServer } from "node:http";
 import { WebSocket } from "ws";
-import { RoomServer, EMPTY_ROOM_GRACE, cleanName } from "../server/rooms.js";
+import { RoomServer, EMPTY_ROOM_GRACE, HOST_GRACE, cleanName } from "../server/rooms.js";
 import { attachMultiplayer } from "../server/attach.js";
 import { Phase } from "../src/game/config.js";
 import { FACE_DOWN } from "../src/core/tiles.js";
@@ -148,7 +148,7 @@ describe("rooms", () => {
 
     ana.conn.close(); // Ana's phone loses its connection on her turn
     expect(ben.last("state").state.seats[0]).toMatchObject({ bot: true, away: true });
-    expect(ben.last("lobby").host).toBe(1); // Ben can run things meanwhile
+    expect(ben.last("lobby").host).toBe(0); // still Ana's room while she might come back
     timers.run(1000); // the cat discards for her
     expect(ben.last("state").state.discards.length).toBeGreaterThan(0);
 
@@ -167,9 +167,46 @@ describe("rooms", () => {
     ana.say({ type: "create", name: "Ana" });
     const ben = client();
     ben.say({ type: "join", code: ana.last("joined").code, name: "Ben" });
-    ana.say({ type: "leave" });
-    expect(ana.last("left")).toBeDefined();
-    expect(ben.last("lobby")).toMatchObject({ host: 1, players: [{ name: "Ben" }] });
+    ben.say({ type: "leave" });
+    expect(ben.last("left")).toBeDefined();
+    expect(ana.last("lobby")).toMatchObject({ host: 0, players: [{ name: "Ana" }] });
+  });
+
+  it("ends the room for everyone when the host leaves", () => {
+    for (const started of [false, true]) {
+      const { server, client } = setup();
+      const ana = client();
+      ana.say({ type: "create", name: "Ana" });
+      const { code } = ana.last("joined");
+      const ben = client();
+      ben.say({ type: "join", code, name: "Ben" });
+      if (started) ana.say({ type: "start" });
+      ana.say({ type: "leave" });
+      expect(ben.last("closed").message).toMatch(/host/);
+      expect(server.rooms.has(code)).toBe(false);
+      ben.say({ type: "act", action: { type: "discard", tile: 0 } }); // not in a room any more: ignored
+    }
+  });
+
+  it("waits a little for a host who dropped, then ends the room for everyone", () => {
+    const { server, client, timers } = setup();
+    const ana = client();
+    ana.say({ type: "create", name: "Ana" });
+    const { code, token } = ana.last("joined");
+    const ben = client();
+    ben.say({ type: "join", code, name: "Ben" });
+    ana.conn.close(); // a refresh, before the game starts
+    expect(server.rooms.has(code)).toBe(true);
+    const back = client();
+    back.say({ type: "join", code, token }); // back in time
+    expect(back.last("joined").seat).toBe(0);
+    timers.run(HOST_GRACE);
+    expect(ben.last("closed")).toBeUndefined();
+
+    back.conn.close(); // gone for good
+    timers.run(HOST_GRACE);
+    expect(ben.last("closed").message).toMatch(/host/);
+    expect(server.rooms.has(code)).toBe(false);
   });
 
   it("closes a room a while after everyone has gone", () => {

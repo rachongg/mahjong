@@ -198,6 +198,36 @@ describe("rearranging your hand", () => {
     expect(list.slice(0, -1)).toEqual(expected);
   });
 
+  it("keeps the drawn tile beside the rack while you rearrange the others", () => {
+    const { game } = setup();
+    const drawn = game.drawn.tile;
+    game.moveTile(HUMAN, 0, 5);
+    game.moveTile(HUMAN, 2, 13); // past the end of the rack: stays in the rack
+    const { list, drawnIdx } = game.handView(HUMAN);
+    expect(drawnIdx).toBe(13);
+    expect(list[13]).toBe(drawn);
+    expect(list[12]).not.toBe(drawn);
+  });
+
+  it("keeps a drawn copy of a tile you've arranged apart, too", () => {
+    const { game } = setup();
+    game.seats[HUMAN].hand = parse("123m 456p 789s 1234z 1z");
+    game.drawn = { seat: HUMAN, tile: parse("1z")[0] };
+    game.moveTile(HUMAN, 9, 0); // the rack's East wind to the front
+    const { list, drawnIdx } = game.handView(HUMAN);
+    expect(drawnIdx).toBe(13);
+    expect(list.filter((t) => t === parse("1z")[0])).toHaveLength(2);
+  });
+
+  it("lets you drag the drawn tile itself into the rack", () => {
+    const { game } = setup();
+    const drawn = game.drawn.tile;
+    game.moveTile(HUMAN, 13, 0, drawn);
+    const { list, drawnIdx } = game.handView(HUMAN);
+    expect(drawnIdx).toBe(-1);
+    expect(list[0]).toBe(drawn);
+  });
+
   it("keeps the lifted tile lifted when it moves", () => {
     const { game } = setup();
     game.tapTile(HUMAN, 2);

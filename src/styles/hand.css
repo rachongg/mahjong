@@ -7,30 +7,26 @@
   align-items: center;
   gap: 8px;
 }
-/* A small tab clipped onto the front of the rack, bottom left: there's no room beside the rack on
-   most screens, and this way it never moves the rack when it comes and goes. */
-.hand {
-  position: relative;
+/* Your name tag, with the Sort button right beside it (shown once you've moved tiles). */
+.me-tag {
+  justify-self: start;
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 .btn.sort-btn {
-  position: absolute;
-  left: 12px;
-  top: calc(100% - 6px); /* clipped onto the rack's front lip */
+  position: relative;
   min-height: 0;
-  height: 22px;
+  height: 28px;
   padding: 0 12px;
   font-size: 12px;
-  border-radius: 0 0 10px 10px;
+  border-radius: 999px;
   white-space: nowrap;
-  z-index: 1;
 }
 .btn.sort-btn::before {
   content: "";
   position: absolute;
-  inset: -10px -6px -6px; /* a bigger target than it looks */
-}
-.mine-top .plate {
-  justify-self: start;
+  inset: -8px -4px; /* a bigger target than it looks */
 }
 .mine {
   display: flex;

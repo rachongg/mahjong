@@ -17,6 +17,10 @@
  *   { type: "state", state }                  your view of the table
  *   { type: "event", name }                   "handstart" | "result"
  *   { type: "left" } | { type: "error", message }
+ *   { type: "closed", message }               the host left, so the room ended for everyone
+ *
+ * The host's room: when the host leaves, it ends for everyone. If the host only drops (a
+ * refresh, a phone going to sleep), the room waits HOST_GRACE for them to come back first.
  */
 import { randomBytes } from "node:crypto";
 import { Game } from "../src/game/Game.js";
@@ -30,6 +34,8 @@ const MAX_NAME = 12;
 const MAX_ROOMS = 1000;
 /** How long a room with nobody connected is kept, so a refresh or a dropped phone can come back. */
 export const EMPTY_ROOM_GRACE = 2 * 60 * 1000;
+/** How long the room waits for a host whose connection dropped before ending it for everyone. */
+export const HOST_GRACE = 30 * 1000;
 const CAT_NAMES = PLAYER_NAMES.filter((_, i) => i !== HUMAN);
 
 export const cleanName = (name, fallback) =>
@@ -51,6 +57,7 @@ class Room {
     /** @type {Game | null} */ this.game = null;
     this.host = 0;
     this.closeTimer = null;
+    this.hostTimer = null;
   }
   player(client) {
     return this.players.find((p) => p.client === client);
@@ -147,6 +154,10 @@ export class RoomServer {
       this.roomOf.set(client, room);
       this.cancel(room.closeTimer);
       room.closeTimer = null;
+      if (back.seat === room.host) {
+        this.cancel(room.hostTimer);
+        room.hostTimer = null;
+      }
       client.send({ type: "joined", code: room.code, seat: back.seat, token: back.token });
       this.sendLobby(room);
       if (room.game) {
@@ -194,7 +205,7 @@ export class RoomServer {
     game.newGame(specs);
   }
 
-  /** Leave on purpose: your seat goes to a cat for the rest of the game. */
+  /** Leave on purpose: your seat goes to a cat for the rest of the game. The host's leaving ends it. */
   leave(client, { quiet = false } = {}) {
     const room = this.roomOf.get(client);
     if (!room) return;
@@ -202,6 +213,9 @@ export class RoomServer {
     this.roomOf.delete(client);
     if (!quiet) client.send({ type: "left" });
     if (!p) return;
+    if (p.seat === room.host) {
+      return this.end(room, room.game ? "The host ended the game." : "The host closed the room.");
+    }
     room.players = room.players.filter((q) => q !== p);
     room.game?.setBot(p.seat, true);
     this.afterDeparture(room);
@@ -214,7 +228,16 @@ export class RoomServer {
     this.roomOf.delete(client);
     const p = room.player(client);
     if (!p) return;
-    if (!room.game) {
+    if (p.seat === room.host) {
+      // Keep the room a little while for the host to come back (a refresh), then end it.
+      p.client = null;
+      room.game?.setBot(p.seat, true);
+      this.cancel(room.hostTimer);
+      room.hostTimer = this.schedule(() => {
+        room.hostTimer = null;
+        if (!p.client && this.rooms.get(room.code) === room) this.end(room, "The host left, so the game has ended.");
+      }, HOST_GRACE);
+    } else if (!room.game) {
       // Nothing to come back to yet; free the seat.
       room.players = room.players.filter((q) => q !== p);
     } else {
@@ -226,7 +249,6 @@ export class RoomServer {
 
   afterDeparture(room) {
     const left = room.connected();
-    if (left.length && !left.some((p) => p.seat === room.host)) room.host = left[0].seat;
     this.sendLobby(room);
     if (!left.length && !room.closeTimer) {
       room.closeTimer = this.schedule(() => {
@@ -236,8 +258,21 @@ export class RoomServer {
   }
 
   close(room) {
+    this.cancel(room.closeTimer);
+    this.cancel(room.hostTimer);
+    room.closeTimer = room.hostTimer = null;
     room.game?.stop();
     this.rooms.delete(room.code);
+  }
+
+  /** End the room for everyone still in it: they go back to playing on their own. */
+  end(room, message) {
+    for (const p of room.connected()) {
+      this.roomOf.delete(p.client);
+      p.client.send({ type: "closed", message });
+    }
+    room.players = [];
+    this.close(room);
   }
 
   /* ---------- sending ---------- */

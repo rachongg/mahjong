@@ -59,3 +59,13 @@ export function renderStaticArt() {
     .map((t) => tileEl(t))
     .join("");
 }
+
+/** A short notice at the top of the screen that goes away by itself. */
+let toastTimer = 0;
+export function showToast(message, ms = 4000) {
+  const el = $("toast");
+  el.textContent = message;
+  el.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => (el.hidden = true), ms);
+}

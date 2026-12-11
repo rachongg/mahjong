@@ -202,3 +202,23 @@
 .lobby-error:empty {
   display: none;
 }
+
+/* A short notice at the top (for example: the host ended the online game). */
+.toast {
+  position: fixed;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 60;
+  max-width: calc(100vw - 32px);
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-weight: 800;
+  box-shadow: var(--shadow);
+  text-align: center;
+}
+.seat-list li .ava {
+  margin-right: 4px;
+}

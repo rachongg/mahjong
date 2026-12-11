@@ -42,11 +42,16 @@ export function createOnlineTable(send, emit) {
       // Show a rearrangement straight away rather than waiting for the round trip.
       if (action.type === "move" && state) {
         const list = state.hand.list.slice();
+        const { drawnIdx } = state.hand;
         const lifted = state.hand.sel >= 0 ? list[state.hand.sel] : null;
+        // As the server does (Game#moveTile): the drawn tile stays apart unless it's the one moved.
+        const movingDrawn = drawnIdx >= 0 && action.from === drawnIdx;
+        const to = drawnIdx >= 0 && !movingDrawn ? Math.min(action.to, drawnIdx - 1) : action.to;
         const [t] = list.splice(action.from, 1);
-        list.splice(action.to, 0, t);
-        const sel = lifted == null ? -1 : state.hand.sel === action.from ? action.to : list.indexOf(lifted);
-        state = { ...state, hand: { ...state.hand, list, sel, drawnIdx: -1, arranged: true } };
+        list.splice(to, 0, t);
+        const sel = lifted == null ? -1 : state.hand.sel === action.from ? to : list.indexOf(lifted);
+        const nextDrawn = movingDrawn ? -1 : drawnIdx;
+        state = { ...state, hand: { ...state.hand, list, sel, drawnIdx: nextDrawn, arranged: true } };
         emit("change");
       }
     },
