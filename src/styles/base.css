@@ -19,10 +19,25 @@ body {
   font-size: 15px;
   line-height: 1.45;
   min-height: 100dvh;
+  position: relative;
   display: flex;
   flex-direction: column;
   justify-content: center;
   padding: 12px max(16px, env(safe-area-inset-right, 0px)) 16px max(16px, env(safe-area-inset-left, 0px));
+}
+/* A very faint pattern of cat paw prints on the felt, behind everything. It's a mask filled with
+   --felt-pattern, so the same prints work in light and dark mode. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--felt-pattern);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='112' height='112' viewBox='0 0 112 112'%3E%3Cg transform='translate(28 30) rotate(-18)'%3E%3Cellipse cx='0' cy='3' rx='5' ry='4.2'/%3E%3Cellipse cx='-5.8' cy='-3' rx='2' ry='2.6' transform='rotate(-25 -5.8 -3)'/%3E%3Cellipse cx='-2.1' cy='-6.6' rx='2' ry='2.7' transform='rotate(-8 -2.1 -6.6)'/%3E%3Cellipse cx='2.1' cy='-6.6' rx='2' ry='2.7' transform='rotate(8 2.1 -6.6)'/%3E%3Cellipse cx='5.8' cy='-3' rx='2' ry='2.6' transform='rotate(25 5.8 -3)'/%3E%3C/g%3E%3Cg transform='translate(84 86) rotate(14)'%3E%3Cellipse cx='0' cy='3' rx='5' ry='4.2'/%3E%3Cellipse cx='-5.8' cy='-3' rx='2' ry='2.6' transform='rotate(-25 -5.8 -3)'/%3E%3Cellipse cx='-2.1' cy='-6.6' rx='2' ry='2.7' transform='rotate(-8 -2.1 -6.6)'/%3E%3Cellipse cx='2.1' cy='-6.6' rx='2' ry='2.7' transform='rotate(8 2.1 -6.6)'/%3E%3Cellipse cx='5.8' cy='-3' rx='2' ry='2.6' transform='rotate(25 5.8 -3)'/%3E%3C/g%3E%3C/svg%3E")
+    0 0 / 112px 112px repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='112' height='112' viewBox='0 0 112 112'%3E%3Cg transform='translate(28 30) rotate(-18)'%3E%3Cellipse cx='0' cy='3' rx='5' ry='4.2'/%3E%3Cellipse cx='-5.8' cy='-3' rx='2' ry='2.6' transform='rotate(-25 -5.8 -3)'/%3E%3Cellipse cx='-2.1' cy='-6.6' rx='2' ry='2.7' transform='rotate(-8 -2.1 -6.6)'/%3E%3Cellipse cx='2.1' cy='-6.6' rx='2' ry='2.7' transform='rotate(8 2.1 -6.6)'/%3E%3Cellipse cx='5.8' cy='-3' rx='2' ry='2.6' transform='rotate(25 5.8 -3)'/%3E%3C/g%3E%3Cg transform='translate(84 86) rotate(14)'%3E%3Cellipse cx='0' cy='3' rx='5' ry='4.2'/%3E%3Cellipse cx='-5.8' cy='-3' rx='2' ry='2.6' transform='rotate(-25 -5.8 -3)'/%3E%3Cellipse cx='-2.1' cy='-6.6' rx='2' ry='2.7' transform='rotate(-8 -2.1 -6.6)'/%3E%3Cellipse cx='2.1' cy='-6.6' rx='2' ry='2.7' transform='rotate(8 2.1 -6.6)'/%3E%3Cellipse cx='5.8' cy='-3' rx='2' ry='2.6' transform='rotate(25 5.8 -3)'/%3E%3C/g%3E%3C/svg%3E")
+    0 0 / 112px 112px repeat;
 }
 .wrap {
   max-width: 1600px;
