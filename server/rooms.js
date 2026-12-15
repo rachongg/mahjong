@@ -26,6 +26,7 @@ import { randomBytes } from "node:crypto";
 import { Game } from "../src/game/Game.js";
 import { dispatch } from "../src/game/actions.js";
 import { PLAYER_NAMES, SEATS, HUMAN } from "../src/game/config.js";
+import { secureRandom } from "../src/core/random.js";
 
 /** No 0/O or 1/I/L, so codes are easy to read out loud. */
 const CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
@@ -81,7 +82,7 @@ export class RoomServer {
   constructor({
     schedule = (fn, ms) => setTimeout(fn, ms),
     cancel = (t) => clearTimeout(t),
-    random = Math.random,
+    random = secureRandom,
   } = {}) {
     this.schedule = schedule;
     this.cancel = cancel;

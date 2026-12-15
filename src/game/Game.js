@@ -15,6 +15,7 @@ import { winShanten, isWinningHand } from "../core/rules.js";
 import { buildWall } from "../core/wall.js";
 import { chooseClaim, chooseDiscard } from "./bot.js";
 import { PLAYER_NAMES, HUMAN, SEATS, HAND_SIZE, TIMING, Phase } from "./config.js";
+import { secureRandom } from "../core/random.js";
 
 /**
  * @typedef {{ type: "pung" | "kong" | "chow", tiles: number[], concealed: boolean, from?: number, claimed?: number }} Meld
@@ -39,7 +40,7 @@ export class Game {
    * @param {(fn: () => void, ms: number) => void} [deps.schedule] timer, injectable for tests
    * @param {() => number} [deps.random]
    */
-  constructor({ schedule = (fn, ms) => setTimeout(fn, ms), random = Math.random } = {}) {
+  constructor({ schedule = (fn, ms) => setTimeout(fn, ms), random = secureRandom } = {}) {
     this.schedule = schedule;
     this.random = random;
     /** @type {Map<string, Set<Function>>} */
