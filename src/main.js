@@ -1,7 +1,7 @@
 import { createApp } from "./client/app.js";
 import { createLocalTable } from "./client/tables.js";
 import { createView } from "./ui/render.js";
-import { showResult, renderStaticArt, openOverlay, closeOverlay } from "./ui/overlays.js";
+import { renderStaticArt, openOverlay, closeOverlay } from "./ui/overlays.js";
 import { bindInput } from "./ui/input.js";
 import { enableHandDrag } from "./ui/drag.js";
 import { enableMeldZoom } from "./ui/meldZoom.js";
@@ -15,7 +15,8 @@ const app = createApp();
 const view = createView(app);
 app.on("change", view.update);
 app.on("handstart", () => closeOverlay("result"));
-app.on("result", () => showResult(app.state));
+// When a hand ends the table celebrates and shows a banner (see celebrate in ui/render.js); the
+// result card with the winning hand opens from its "See winning hand" button.
 
 /** A fresh game against the cats on this device. */
 function playLocal() {

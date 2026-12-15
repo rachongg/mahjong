@@ -128,10 +128,7 @@ function barHTML(state) {
         : r.winner === state.me
           ? "<b>You</b> won this hand."
           : `<b>${nameOf(state, r.winner)}</b> won this hand.`;
-    const next = state.readyNext
-      ? `<span class="chip">Waiting for ${esc(listNames(state.waitingFor))}…</span>`
-      : button("next", "Next hand", { cls: "primary" });
-    return `<span class="msg">${msg}</span>` + button("result", "Result") + next;
+    return `<span class="msg">${msg}</span>`;
   }
 
   const o = state.claim;
@@ -275,6 +272,7 @@ export function render(state) {
   renderHuman(state);
   renderWallCount(state);
   fitPile();
+  celebrate(state);
   if (from) animateThrow(from);
 }
 
@@ -285,6 +283,72 @@ function renderWallCount(state) {
   el.innerHTML = `${tileSVG(FACE_DOWN)}<span><b>${n}</b> left</span>`;
   el.title = `${n} ${n === 1 ? "tile" : "tiles"} left to draw`;
   el.classList.toggle("low", n > 0 && n <= 10);
+}
+
+/* ---------- the end of a hand ---------- */
+
+/** Time between one tile's lift and the next in the winner's wave. */
+const WAVE_STEP = 55; // ms
+const WAVE_LIFT = 480; // ms, one tile's lift and drop (matches .winner animation in table.css)
+const JUMP_GAP = 120; // ms after the last tile lands
+/** The hand that ended (so the banner is built once) and when its celebration started. */
+let endedKey = "";
+let endedAt = 0;
+
+/**
+ * When a hand ends: the winner's tiles lift one after another in a wave, then all jump together,
+ * and a banner in the middle says who won, with buttons to see the winning hand and play on.
+ * The table is redrawn often (a speech bubble going away, a player getting ready), which
+ * replaces the tiles: each redraw starts their animations part way through (a negative delay),
+ * so the wave carries on where it was instead of starting over.
+ */
+function celebrate(state) {
+  const banner = $("winBanner");
+  const r = state.phase === Phase.OVER ? state.result : null;
+  for (let at = 0; at < SEATS; at++) $("seat" + at).classList.remove("winner");
+  if (!r) {
+    banner.hidden = true;
+    endedKey = "";
+    return;
+  }
+
+  const key = `${r.type}:${r.winner}:${r.from}:${r.tile}:${state.wall}`;
+  if (key !== endedKey) {
+    endedKey = key;
+    endedAt = performance.now();
+    banner.innerHTML = bannerHTML(state);
+  } else {
+    // Only the "Next hand" button or the waiting note changes while the banner is up.
+    banner.querySelector(".win-next").innerHTML = nextHTML(state);
+  }
+  banner.hidden = false;
+  if (r.type !== "win") return banner.style.removeProperty("--done-at");
+
+  const seat = $("seat" + spot(state, r.winner));
+  const tiles = seat.querySelectorAll(".htile, .mymelds .t, .strip .t");
+  const jumpAt = (tiles.length - 1) * WAVE_STEP + WAVE_LIFT + JUMP_GAP;
+  seat.classList.add("winner");
+  seat.style.setProperty("--since", `${Math.round(performance.now() - endedAt)}ms`);
+  seat.style.setProperty("--jump-at", `${jumpAt}ms`);
+  tiles.forEach((t, k) => t.style.setProperty("--k", k));
+  banner.style.setProperty("--done-at", `${jumpAt + 500}ms`);
+}
+
+function nextHTML(state) {
+  return state.readyNext
+    ? `<span class="chip">Waiting for ${esc(listNames(state.waitingFor))}…</span>`
+    : button("next", "Next hand", { cls: "primary" });
+}
+
+function bannerHTML(state) {
+  const r = state.result;
+  if (r.type !== "win") {
+    return `<h2>It's a draw</h2><p>The wall ran out before anyone finished a hand.</p>
+      <div class="row"><span class="win-next">${nextHTML(state)}</span></div>`;
+  }
+  const title = r.winner === state.me ? "You win!" : `${esc(state.seats[r.winner].name)} won!`;
+  return `<span class="win-cat">${avatarHTML(r.winner)}</span><h2>${title}</h2>
+    <div class="row">${button("result", "See winning hand")}<span class="win-next">${nextHTML(state)}</span></div>`;
 }
 
 /**

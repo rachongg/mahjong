@@ -11,7 +11,7 @@ const CLAIMS = new Set(["ron", "kong", "pung", "chow", "pass"]);
  * @param {{ newGame(): void }} options what the help card's "New game" button does
  */
 export function bindInput(app, { newGame }) {
-  $("seat0").addEventListener("click", (e) => {
+  const onClick = (e) => {
     const tileBtn = e.target.closest(".htile");
     if (tileBtn) return app.act({ type: "tap", i: Number(tileBtn.dataset.i) });
 
@@ -32,7 +32,9 @@ export function bindInput(app, { newGame }) {
       case "sort":
         return app.act({ type: "sort" });
     }
-  });
+  };
+  $("seat0").addEventListener("click", onClick);
+  $("winBanner").addEventListener("click", onClick);
 
   // Keyboard rearranging: Shift + Left/Right moves the focused tile.
   $("seat0").addEventListener("keydown", (e) => {

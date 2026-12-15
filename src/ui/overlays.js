@@ -24,7 +24,7 @@ export function showResult(state) {
     $("resHand").innerHTML = "";
   } else {
     const w = state.seats[r.winner];
-    $("resTitle").textContent = r.winner === state.me ? "You win!" : `${w.name} wins`;
+    $("resTitle").textContent = r.winner === state.me ? "Your winning hand" : `${w.name}'s winning hand`;
     $("resSub").textContent =
       r.from == null
         ? `Self-drawn ${tileName(r.tile)}`
