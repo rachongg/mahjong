@@ -36,7 +36,7 @@ export function showResult(state) {
     const group = (g) => `<span class="meld">${g.map((t) => tileEl(t)).join("")}</span>`;
     $("resHand").innerHTML = groups
       ? groups.map(group).join("") + w.melds.map((m) => meldHTML(m, 0)).join("") + group(pair)
-      : group(sortedTiles(w.tiles)); // Thirteen orphans: no sets, just the hand
+      : group(sortedTiles(w.tiles)); // tiles that don't split into sets: just the hand
   }
 
   openOverlay("result", "nextBtn");

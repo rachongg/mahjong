@@ -10,8 +10,8 @@
  *   "handstart" a new hand was dealt
  *   "result"    a hand ended and the result should be shown
  */
-import { counts, removeTile, byTile, FIRST_HONOR, rankOf, suitOf, TILE_KINDS, FACE_DOWN } from "../core/tiles.js";
-import { winShanten, isWinningHand, fitsSuit } from "../core/rules.js";
+import { counts, removeTile, byTile, FIRST_HONOR, rankOf, TILE_KINDS, FACE_DOWN } from "../core/tiles.js";
+import { winShanten, isWinningHand } from "../core/rules.js";
 import { buildWall } from "../core/wall.js";
 import { chooseClaim, chooseDiscard } from "./bot.js";
 import { PLAYER_NAMES, HUMAN, SEATS, HAND_SIZE, TIMING, Phase } from "./config.js";
@@ -225,10 +225,8 @@ export class Game {
   }
 
   /**
-   * What seat `q` may do with tile `t` discarded by `from`. Claims that could never be part of a
-   * winning hand aren't offered: once a Chow is down, the whole hand has to be that suit or honors
-   * (see core/rules.js), so only sets in that suit or of honors; and a Chow only if every set
-   * already down is in its suit or of honors.
+   * What seat `q` may do with tile `t` discarded by `from`: win on it, Pung or Kong it, or (only
+   * the next player) Chow it.
    * @returns {ClaimOptions}
    */
   claimOptions(q, t, from) {
@@ -238,15 +236,11 @@ export class Game {
     c[t]++;
     o.ron = isWinningHand(c, s.melds);
     c[t]--;
-    // Honors go with any suit, so they never rule a claim out.
-    const chowDown = s.melds.find((m) => m.type === "chow");
-    const inChowSuit = !chowDown || fitsSuit(t, suitOf(chowDown.tiles[0]));
-    const meldsInSuit = s.melds.every((m) => fitsSuit(m.tiles[0], suitOf(t)));
-    if (this.wall.length && inChowSuit) {
+    if (this.wall.length) {
       o.pung = c[t] >= 2;
       o.kong = c[t] >= 3;
       const isNextSeat = q === (from + 1) % SEATS;
-      if (isNextSeat && t < FIRST_HONOR && meldsInSuit) {
+      if (isNextSeat && t < FIRST_HONOR) {
         const n = rankOf(t);
         if (n >= 2 && c[t - 2] && c[t - 1]) o.chows.push([t - 2, t - 1]);
         if (n >= 1 && n <= 7 && c[t - 1] && c[t + 1]) o.chows.push([t - 1, t + 1]);

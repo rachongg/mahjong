@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { isWinningHand, winShanten, shantenAllPungs, shantenOneSuit, groupHand, COMPLETE } from "../src/core/rules.js";
+import { isWinningHand, winShanten, groupHand } from "../src/core/rules.js";
 import { counts } from "../src/core/tiles.js";
 import { Game } from "../src/game/Game.js";
 import { HUMAN, Phase } from "../src/game/config.js";
@@ -10,74 +10,27 @@ const pung = (n) => ({ type: "pung", tiles: parse(n) });
 const chow = (n) => ({ type: "chow", tiles: parse(n) });
 const wins = (hand, melds = []) => isWinningHand(c(hand), melds);
 
-describe("one suit (a hand with a run)", () => {
-  it("wins when every tile is in the run's suit", () => {
+describe("winning: 4 sets and a pair", () => {
+  it("wins with runs and pungs in any mix of suits and honors", () => {
+    expect(wins("123m 456p 789s 111z 55p")).toBe(true);
     expect(wins("123m 456m 789m 111m 55m")).toBe(true);
-    expect(wins("234p 234p 567p 999p 11p")).toBe(true);
-  });
-
-  it("doesn't win with a run and anything from another suit", () => {
-    expect(wins("123m 456m 789m 111p 55m")).toBe(false); // the pung is in another suit
-    expect(wins("123m 456m 789m 111m 55s")).toBe(false); // so is the pair
-    expect(wins("123m 456p 789s 111z 55z")).toBe(false); // runs in different suits
-  });
-
-  it("lets honors go with any suit: a pung of them, or the pair", () => {
-    expect(wins("123m 456m 789m 111z 55m")).toBe(true); // a pung of East winds
-    expect(wins("123p 456p 789p 111p 77z")).toBe(true); // a pair of white dragons
-    expect(wins("123s 456s 555z 666z 77z")).toBe(true); // lots of honors
-    expect(wins("456m 789m 55m", [chow("123m"), pung("777z")])).toBe(true); // claimed honor pung
-    expect(wins("123m 456m 789m 11z 23z")).toBe(false); // honors can't make a run
+    expect(wins("111m 555p 999s 222z 77z")).toBe(true);
   });
 
   it("counts claimed sets too", () => {
-    expect(wins("456m 789m 111m 55m", [chow("123m")])).toBe(true);
-    expect(wins("456m 789m 111m 55m", [chow("123p")])).toBe(false);
-    expect(wins("456m 789m 111m 55m", [pung("777s")])).toBe(false);
-  });
-});
-
-describe("all pungs", () => {
-  it("wins with four pungs and a pair in any mix of suits and honors", () => {
-    expect(wins("111m 555p 999s 222z 77z")).toBe(true);
+    expect(wins("456m 789s 55m", [chow("123p"), pung("777z")])).toBe(true);
     expect(wins("777s 55z", [pung("111m"), pung("555p"), { type: "kong", tiles: parse("2222z") }])).toBe(true);
   });
 
-  it("doesn't win with a claimed run in the hand", () => {
-    expect(wins("111m 555p 999s 77z", [chow("123s")])).toBe(false);
-    expect(shantenAllPungs(c("111m"), [chow("123s")])).toBeGreaterThan(8);
+  it("doesn't win without 4 sets and a pair", () => {
+    expect(wins("11m 33m 55p 77p 99s 11z 22z")).toBe(false); // seven pairs
+    expect(wins("19m 19p 19s 1234567z 9s")).toBe(false); // thirteen orphans
+    expect(wins("123m 456m 789m 11z 23z")).toBe(false); // honors can't make a run
   });
 
-  it("counts how far a hand is from all pungs", () => {
-    expect(shantenAllPungs(c("111m 555p 999s 222z 7z"), [])).toBe(0);
-    expect(shantenAllPungs(c("111m 555p 999s 22z 77z"), [])).toBe(0);
-    expect(shantenAllPungs(c("111m 555p 99s 22z 77z 1s"), [])).toBe(1);
-  });
-});
-
-describe("thirteen orphans (191919)", () => {
-  it("wins with every 1, 9, wind and dragon plus a match", () => {
-    expect(wins("19m 19p 19s 1234567z 9s")).toBe(true);
-    expect(wins("19m 19p 19s 1234567z 7z")).toBe(true);
-  });
-  it("only with nothing claimed", () => {
-    expect(winShanten(c("19m 19p 19s 1234z"), [pung("555z")])).toBeGreaterThan(COMPLETE);
-  });
-});
-
-describe("hands that no longer win", () => {
-  it("seven pairs", () => {
-    expect(wins("11m 33m 55p 77p 99s 11z 22z")).toBe(false);
-  });
-  it("runs across suits", () => {
-    expect(wins("123m 456p 789s 123m 55p")).toBe(false);
-  });
-});
-
-describe("one-suit distance", () => {
-  it("counts the off-suit tiles that have to go", () => {
-    expect(shantenOneSuit(c("123m 456m 789m 11m 56m"), [])).toBe(0);
-    expect(shantenOneSuit(c("123m 456m 789m 11m 5m 1p"), [])).toBe(1);
+  it("counts how far a hand is from winning", () => {
+    expect(winShanten(c("123m 456p 789s 111z 5p"), [])).toBe(0);
+    expect(winShanten(c("123m 456p 789s 11z 5p 9m"), [])).toBe(1);
   });
 });
 
@@ -117,7 +70,7 @@ describe("kongs are shown as soon as you draw the fourth tile", () => {
 
   it("but not when the tile drawn wins the hand", () => {
     const g = game();
-    // Four 1 Characters, but with the 9 drawn they're needed as 111 + 123 for a one-suit win.
+    // Four 1 Characters, but with the 9 drawn they're needed as 111 + 123 for a win.
     g.seats[HUMAN].hand = parse("1111m 23m 456m 789m 9m");
     g.wall.unshift(parse("9m")[0]);
     g.drawTile(HUMAN, false);
@@ -126,40 +79,25 @@ describe("kongs are shown as soon as you draw the fourth tile", () => {
   });
 });
 
-describe("claims once a Chow is down", () => {
-  function seatOneWith(hand, melds) {
+describe("claims", () => {
+  function seatOneWith(hand, melds = []) {
     const g = new Game({ schedule: fakeScheduler().schedule, random: seededRandom(2) });
     g.newGame();
     g.seats[1].hand = parse(hand);
     g.seats[1].melds = melds;
     return g;
   }
-  const chowDown = [{ type: "chow", tiles: parse("123m"), concealed: false }];
 
-  it("offers only sets in the Chow's suit", () => {
-    const g = seatOneWith("55m 55p 77z 66s 34m", chowDown);
-    // Seat 1 sits after seat 0, so could normally chow seat 0's discards.
-    expect(g.claimOptions(1, parse("5m")[0], 0)).toMatchObject({ pung: true });
-    expect(g.claimOptions(1, parse("2m")[0], 0).chows).toEqual([parse("34m")]);
-    expect(g.claimOptions(1, parse("5p")[0], 0)).toMatchObject({ pung: false, kong: false });
-    expect(g.claimOptions(1, parse("7z")[0], 0)).toMatchObject({ pung: true }); // honors go with any suit
-    expect(g.claimOptions(1, parse("5s")[0], 0).chows).toEqual([]);
+  it("offers a Pung of anyone's discard, in any suit", () => {
+    const g = seatOneWith("55m 55p 77z 66s 34m", [{ type: "chow", tiles: parse("123m"), concealed: false }]);
+    expect(g.claimOptions(1, parse("5p")[0], 2)).toMatchObject({ pung: true });
+    expect(g.claimOptions(1, parse("7z")[0], 3)).toMatchObject({ pung: true });
   });
 
-  it("offers a Chow only when every set already down is in its suit", () => {
+  it("offers a Chow only from the player before you", () => {
     const g = seatOneWith("45p 34m 99s", [{ type: "pung", tiles: parse("777s"), concealed: false }]);
-    expect(g.claimOptions(1, parse("6p")[0], 0).chows).toEqual([]);
-    expect(g.claimOptions(1, parse("9s")[0], 0).pung).toBe(true); // pungs still fine
-  });
-
-  it("still offers a Chow when the only set down is of honors", () => {
-    const g = seatOneWith("45p 34m 99s", [{ type: "pung", tiles: parse("777z"), concealed: false }]);
     expect(g.claimOptions(1, parse("6p")[0], 0).chows).toEqual([parse("45p")]);
-  });
-
-  it("changes nothing for a hand with no sets down", () => {
-    const g = seatOneWith("45p 34m 99s", []);
-    expect(g.claimOptions(1, parse("6p")[0], 0).chows).toEqual([parse("45p")]);
+    expect(g.claimOptions(1, parse("6p")[0], 2).chows).toEqual([]);
   });
 });
 
@@ -186,7 +124,7 @@ describe("groupHand", () => {
   it("works with sets already claimed", () => {
     expect(g("345s 99s")).toEqual([parse("345s"), parse("99s")]);
   });
-  it("gives null for Thirteen orphans", () => {
+  it("gives null for tiles that don't split into sets", () => {
     expect(g("19m 19p 19s 1234567z 1m")).toBeNull();
   });
 });
