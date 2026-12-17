@@ -11,14 +11,27 @@ const chow = (n) => ({ type: "chow", tiles: parse(n) });
 const wins = (hand, melds = []) => isWinningHand(c(hand), melds);
 
 describe("winning: 4 sets and a pair", () => {
-  it("wins with runs and pungs in any mix of suits and honors", () => {
-    expect(wins("123m 456p 789s 111z 55p")).toBe(true);
-    expect(wins("123m 456m 789m 111m 55m")).toBe(true);
+  it("wins with pungs in any mix of suits and honors", () => {
     expect(wins("111m 555p 999s 222z 77z")).toBe(true);
+    expect(wins("111m 555p 999s 222z 77m")).toBe(true);
+  });
+
+  it("wins with Chows when the hand is one suit, honors allowed", () => {
+    expect(wins("123m 456m 789m 111m 55m")).toBe(true);
+    expect(wins("123p 345p 777p 111z 55z")).toBe(true);
+    expect(wins("234s 666s 789s 777z 22s")).toBe(true);
+  });
+
+  it("doesn't win with Chows in more than one suit", () => {
+    expect(wins("123m 456p 789s 111z 55p")).toBe(false);
+    expect(wins("234p 789s 567m 678p 55s")).toBe(false); // the hand from the bug report
+    expect(wins("123m 456m 789m 111p 55m")).toBe(false); // a pung in another suit counts too
+    expect(wins("123m 456m 789m 111z 55p")).toBe(false); // so does the pair
   });
 
   it("counts claimed sets too", () => {
-    expect(wins("456m 789s 55m", [chow("123p"), pung("777z")])).toBe(true);
+    expect(wins("456p 789p 55p", [chow("123p"), pung("777z")])).toBe(true);
+    expect(wins("456m 789s 55m", [chow("123p"), pung("777z")])).toBe(false);
     expect(wins("777s 55z", [pung("111m"), pung("555p"), { type: "kong", tiles: parse("2222z") }])).toBe(true);
   });
 
@@ -29,8 +42,12 @@ describe("winning: 4 sets and a pair", () => {
   });
 
   it("counts how far a hand is from winning", () => {
-    expect(winShanten(c("123m 456p 789s 111z 5p"), [])).toBe(0);
-    expect(winShanten(c("123m 456p 789s 11z 5p 9m"), [])).toBe(1);
+    expect(winShanten(c("123p 456p 789p 111z 5p"), [])).toBe(0);
+    expect(winShanten(c("123p 456p 789p 11z 5p 9m"), [])).toBe(1);
+    // Mixed-suit runs aren't ready: the off-suit run has to be replaced.
+    expect(winShanten(c("123m 456p 789p 111z 5p"), [])).toBeGreaterThan(0);
+    // Once a Chow is declared, only that suit (and honors) can finish the hand.
+    expect(winShanten(c("111m 222m 33m 4p"), [chow("123p")])).toBeGreaterThan(0);
   });
 });
 

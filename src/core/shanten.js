@@ -80,12 +80,13 @@ function groupOptions(a, sequences) {
  * Shanten for the standard 4 sets + pair shape.
  * @param {number[]} c count vector of concealed tiles
  * @param {number} melds number of declared melds
+ * @param {boolean} [runs] whether runs (Chows) count as sets; false means pungs only
  */
-export function shantenRegular(c, melds) {
+export function shantenRegular(c, melds, runs = true) {
   const g = [
-    groupOptions(c.slice(0, SUIT_SIZE), true),
-    groupOptions(c.slice(SUIT_SIZE, 2 * SUIT_SIZE), true),
-    groupOptions(c.slice(2 * SUIT_SIZE, FIRST_HONOR), true),
+    groupOptions(c.slice(0, SUIT_SIZE), runs),
+    groupOptions(c.slice(SUIT_SIZE, 2 * SUIT_SIZE), runs),
+    groupOptions(c.slice(2 * SUIT_SIZE, FIRST_HONOR), runs),
     groupOptions(c.slice(FIRST_HONOR), false),
   ];
   let best = 8;

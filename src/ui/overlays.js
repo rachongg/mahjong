@@ -58,6 +58,25 @@ export function renderStaticArt() {
   $("helpHonors").innerHTML = range(27, 33)
     .map((t) => tileEl(t))
     .join("");
+
+  // Example winning hands, one set at a time (tile numbers as in core/tiles.js).
+  const hand = (sets) => sets.map((set) => `<span class="set">${set.map((t) => tileEl(t)).join("")}</span>`).join("");
+  // Coins 2-3-4, 5-6-7, 7-8-9, three East winds, a pair of 5 Coins.
+  $("helpWinChow").innerHTML = hand([
+    [10, 11, 12],
+    [13, 14, 15],
+    [15, 16, 17],
+    [27, 27, 27],
+    [13, 13],
+  ]);
+  // Three 2 Characters, three 5 Coins, three 8 Bamboo, three red dragons, a pair of 7 Bamboo.
+  $("helpWinTriples").innerHTML = hand([
+    [1, 1, 1],
+    [13, 13, 13],
+    [25, 25, 25],
+    [31, 31, 31],
+    [24, 24],
+  ]);
 }
 
 /** A short notice at the top of the screen that goes away by itself. */

@@ -102,6 +102,40 @@
   aspect-ratio: 22 / 29;
 }
 
+/* Example winning hands: 4 sets and a pair, with a little space between each set. */
+.help-list .example-label {
+  margin-top: 10px;
+}
+.example-hand {
+  display: grid;
+  grid-template-columns: 3fr 3fr 3fr 3fr 2fr;
+  gap: 7px;
+  max-width: 420px;
+  margin-top: 6px;
+}
+.example-hand .set {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 2px;
+}
+.example-hand .t {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 22 / 29;
+}
+/* Phones: three sets on the first row, then the last set and the pair, so tiles stay readable. */
+@media (max-width: 520px) {
+  .example-hand {
+    grid-template-columns: repeat(3, 1fr);
+    row-gap: 6px;
+  }
+  .example-hand .set {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
 /* "Play with friends" card */
 .online-card {
   max-width: 400px;
