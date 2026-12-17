@@ -3,6 +3,7 @@ import { $ } from "./dom.js";
 import { showResult, openOverlay, closeOverlay } from "./overlays.js";
 import { focusTileAfterRender } from "./render.js";
 import { toggleTheme } from "./theme.js";
+import { soundOn, setSound, unlockAudio, play } from "./sound.js";
 
 const CLAIMS = new Set(["ron", "kong", "pung", "chow", "pass"]);
 
@@ -69,6 +70,23 @@ export function bindInput(app, { newGame }) {
     newGame();
   });
   $("themeBtn").addEventListener("click", toggleTheme);
+
+  // Sound: browsers only allow audio after a tap or key press, so start it on the first one.
+  const soundBtn = $("soundBtn");
+  const showSound = () => {
+    soundBtn.setAttribute("aria-pressed", String(soundOn()));
+    soundBtn.setAttribute(
+      "aria-label",
+      soundOn() ? "Sound effects on: tap to mute" : "Sound effects off: tap to turn on",
+    );
+  };
+  showSound();
+  for (const type of ["pointerdown", "keydown"]) document.addEventListener(type, unlockAudio, { capture: true });
+  soundBtn.addEventListener("click", () => {
+    setSound(!soundOn());
+    showSound();
+    play("place"); // a tile sound to say sound is back on
+  });
 
   // Click on the dimmed backdrop closes an overlay.
   for (const id of ["help", "result", "online"]) {

@@ -94,6 +94,14 @@ h1 .icon {
   width: 18px;
   height: 18px;
 }
+/* The speaker shows sound waves when sound is on, a cross when it's off. */
+#soundBtn[aria-pressed="true"] .sound-off,
+#soundBtn[aria-pressed="false"] .sound-on {
+  display: none;
+}
+#soundBtn[aria-pressed="false"] {
+  color: var(--muted);
+}
 .icon-btn .sun,
 :root[data-theme="dark"] .icon-btn .moon {
   display: none;

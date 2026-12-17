@@ -7,6 +7,7 @@ import { SEATS, Phase } from "../game/config.js";
 import { tileEl, tileSVG, miniTiles } from "./tileArt.js";
 import { $, esc } from "./dom.js";
 import { fitPile } from "./pileLayout.js";
+import { play, soundsFor } from "./sound.js";
 
 const AVATAR_COLORS = ["var(--r7)", "var(--r6)", "var(--r2)", "var(--r1)"];
 /** How tiles face at each spot around the table: you, right, across, left. */
@@ -228,9 +229,9 @@ const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
  */
 function animateThrow(from) {
   const tile = $("center").lastElementChild;
-  if (!tile || reducedMotion.matches) return;
+  if (!tile || reducedMotion.matches) return false;
   const to = tile.getBoundingClientRect();
-  if (!to.width) return;
+  if (!to.width) return false;
   tile.classList.remove("last");
   const ghost = tile.cloneNode(true);
   ghost.classList.add("flying");
@@ -260,6 +261,7 @@ function animateThrow(from) {
   };
   flight.onfinish = land;
   flight.oncancel = land;
+  return true;
 }
 
 export function render(state) {
@@ -273,7 +275,9 @@ export function render(state) {
   renderWallCount(state);
   fitPile();
   celebrate(state);
-  if (from) animateThrow(from);
+  // The clack plays as the tile lands: at the end of its flight, or straight away without one.
+  if (from) play("place", animateThrow(from) ? 0.32 : 0);
+  soundsFor(state);
 }
 
 /** How many tiles are left to draw, in the table's top-left corner. */
