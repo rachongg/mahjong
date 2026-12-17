@@ -525,7 +525,7 @@
   margin: 0;
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: clamp(26px, 7cqw, 46px);
+  font-size: clamp(21px, 5.2cqw, 34px);
   line-height: 1.1;
   color: var(--ink);
 }
