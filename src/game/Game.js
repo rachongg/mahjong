@@ -11,7 +11,7 @@
  *   "result"    a hand ended and the result should be shown
  */
 import { counts, removeTile, byTile, FIRST_HONOR, rankOf, TILE_KINDS, FACE_DOWN } from "../core/tiles.js";
-import { winShanten, isWinningHand } from "../core/rules.js";
+import { winShanten, isWinningHand, meldsCanWin } from "../core/rules.js";
 import { buildWall } from "../core/wall.js";
 import { chooseClaim, chooseDiscard } from "./bot.js";
 import { PLAYER_NAMES, HUMAN, SEATS, HAND_SIZE, TIMING, Phase } from "./config.js";
@@ -238,10 +238,12 @@ export class Game {
     o.ron = isWinningHand(c, s.melds);
     c[t]--;
     if (this.wall.length) {
-      o.pung = c[t] >= 2;
-      o.kong = c[t] >= 3;
+      // Only offer a claim that leaves the hand able to win (see meldsCanWin in rules.js).
+      const keeps = (type, tiles) => meldsCanWin([...s.melds, { type, tiles }]);
+      o.pung = c[t] >= 2 && keeps("pung", [t, t, t]);
+      o.kong = c[t] >= 3 && keeps("kong", [t, t, t, t]);
       const isNextSeat = q === (from + 1) % SEATS;
-      if (isNextSeat && t < FIRST_HONOR) {
+      if (isNextSeat && t < FIRST_HONOR && keeps("chow", [t])) {
         const n = rankOf(t);
         if (n >= 2 && c[t - 2] && c[t - 1]) o.chows.push([t - 2, t - 1]);
         if (n >= 1 && n <= 7 && c[t - 1] && c[t + 1]) o.chows.push([t - 1, t + 1]);

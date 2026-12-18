@@ -106,13 +106,21 @@ describe("claims", () => {
   }
 
   it("offers a Pung of anyone's discard, in any suit", () => {
-    const g = seatOneWith("55m 55p 77z 66s 34m", [{ type: "chow", tiles: parse("123m"), concealed: false }]);
+    const g = seatOneWith("55m 55p 77z 66s 34m 1z", []);
     expect(g.claimOptions(1, parse("5p")[0], 2)).toMatchObject({ pung: true });
+    expect(g.claimOptions(1, parse("6s")[0], 0)).toMatchObject({ pung: true });
     expect(g.claimOptions(1, parse("7z")[0], 3)).toMatchObject({ pung: true });
   });
 
+  it("after a Chow, offers a Pung only in that suit or honors", () => {
+    const g = seatOneWith("55m 55p 77z 66s 34m", [{ type: "chow", tiles: parse("123m"), concealed: false }]);
+    expect(g.claimOptions(1, parse("5m")[0], 2)).toMatchObject({ pung: true });
+    expect(g.claimOptions(1, parse("7z")[0], 3)).toMatchObject({ pung: true });
+    expect(g.claimOptions(1, parse("5p")[0], 2)).toMatchObject({ pung: false });
+  });
+
   it("offers a Chow only from the player before you", () => {
-    const g = seatOneWith("45p 34m 99s", [{ type: "pung", tiles: parse("777s"), concealed: false }]);
+    const g = seatOneWith("45p 34m 99s", [{ type: "pung", tiles: parse("777p"), concealed: false }]);
     expect(g.claimOptions(1, parse("6p")[0], 0).chows).toEqual([parse("45p")]);
     expect(g.claimOptions(1, parse("6p")[0], 2).chows).toEqual([]);
   });

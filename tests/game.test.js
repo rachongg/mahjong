@@ -79,6 +79,27 @@ describe("Game", () => {
     expect(game.claimOptions(1, 11, 2).chows).toEqual([]);
   });
 
+  it("doesn't offer a claim that would leave the hand unable to win", () => {
+    const { game } = makeGame();
+    game.newGame();
+    const pungOf = (n) => ({ type: "pung", tiles: parse(n), concealed: false });
+    // The hand from the bug report: Pungs of 5 Bamboo and 1 Coin already declared, so any Chow
+    // would mix suits.
+    game.seats[1].hand = parse("44m 234s 3z 7z");
+    game.seats[1].melds = [pungOf("555s"), pungOf("111p")];
+    expect(game.claimOptions(1, parse("3s")[0], 0).chows).toEqual([]);
+    // With one suit declared, a Chow in that suit is still fine, and another suit's isn't.
+    game.seats[1].melds = [pungOf("555s")];
+    expect(game.claimOptions(1, parse("3s")[0], 0).chows.length).toBeGreaterThan(0);
+    game.seats[1].hand = parse("44m 23m 34s 3z 7z");
+    expect(game.claimOptions(1, parse("4m")[0], 0).chows).toEqual([]);
+    // After a Chow, a Pung in another suit can't help either; honors still can.
+    game.seats[1].hand = parse("44m 22p 33z 7z");
+    game.seats[1].melds = [{ type: "chow", tiles: parse("123s"), concealed: false }];
+    expect(game.claimOptions(1, parse("4m")[0], 2).pung).toBe(false);
+    expect(game.claimOptions(1, parse("3z")[0], 2).pung).toBe(true);
+  });
+
   it("passes the deal unless the dealer wins or the hand is drawn", () => {
     const { game } = makeGame();
     game.newGame();

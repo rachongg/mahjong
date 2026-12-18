@@ -39,6 +39,22 @@ export function winShanten(c, melds) {
   return best;
 }
 
+/**
+ * Can a hand with these declared melds still win at all? Not once it has a Chow and its
+ * declared sets cover more than one suit (honors don't count).
+ * @param {MeldLike[]} melds
+ */
+export function meldsCanWin(melds) {
+  if (!melds.some((m) => m.type === "chow")) return true;
+  const suits = new Set(
+    melds
+      .flatMap((m) => m.tiles)
+      .filter((t) => suitOf(t) < 3)
+      .map(suitOf),
+  );
+  return suits.size <= 1;
+}
+
 /** Is this a winning hand? */
 export const isWinningHand = (c, melds) => winShanten(c, melds) === COMPLETE;
 

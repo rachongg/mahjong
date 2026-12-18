@@ -138,10 +138,13 @@ function barHTML(state) {
     const hint = o.pung ? ". Tap your glowing tiles to Pung, or Pass." : "";
     let b = `<span class="msg"><b>${nameOf(state, seat)}</b> threw ${tileName(tile)}${hint}</span>`;
     if (o.ron) b += button("ron", "Win!", { cls: "win" });
-    if (o.kong) b += button("kong", `Kong ${miniTiles([tile, tile, tile, tile])}`, { cls: "outline" });
-    if (o.pung) b += button("pung", `Pung ${miniTiles([tile, tile, tile])}`, { cls: "outline" });
+    if (o.kong) b += button("kong", `Kong ${miniTiles([tile, tile, tile, tile])}`, { cls: "outline claim" });
+    if (o.pung) b += button("pung", `Pung ${miniTiles([tile, tile, tile])}`, { cls: "outline claim" });
     o.chows.forEach((pr, k) => {
-      b += button("chow", `Chow ${miniTiles(sortedTiles([...pr, tile]))}`, { cls: "outline", data: ` data-k="${k}"` });
+      b += button("chow", `Chow ${miniTiles(sortedTiles([...pr, tile]))}`, {
+        cls: "outline claim",
+        data: ` data-k="${k}"`,
+      });
     });
     return b + button("pass", "Pass");
   }
